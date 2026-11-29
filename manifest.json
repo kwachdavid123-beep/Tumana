@@ -1,56 +1,25 @@
 {
-  "id": "com.davidkwach.tumana",
-  "name": "Tumana Delivery",
+  "name": "Tumana",
   "short_name": "Tumana",
-  "description": "Chemelil Local Delivery - Order from shops, request pickups, earn as a rider",
+  "description": "Chemelil local delivery",
   "start_url": "/Tumana/tumana.html",
   "scope": "/Tumana/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#ffffff",
+  "background_color": "#08080c",
   "theme_color": "#10b981",
-  "lang": "en",
-  "dir": "ltr",
-  "categories": ["shopping", "food", "lifestyle"],
   "icons": [
     {
-      "src": "/Tumana/tumana-logo-192.png",
+      "src": "/Tumana/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     },
     {
-      "src": "/Tumana/tumana-logo.png",
+      "src": "/Tumana/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ],
-  "screenshots": [
-    {
-      "src": "/Tumana/tumana-logo.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "Tumana Delivery App"
-    },
-    {
-      "src": "/Tumana/tumana-logo.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "Tumana Delivery"
-    }
-  ],
-  "shortcuts": [
-    {
-      "name": "Order Now",
-      "short_name": "Order",
-      "url": "/Tumana/tumana.html",
-      "icons": [{ "src": "/Tumana/tumana-logo-192.png", "sizes": "192x192", "type": "image/png" }]
-    }
-  ],
-  "launch_handler": { "client_mode": "focus-existing" },
-  "display_override": ["standalone", "minimal-ui"],
-  "prefer_related_applications": false
+  ]
 }
