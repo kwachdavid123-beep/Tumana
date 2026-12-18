@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tumana">
 <link rel="manifest" href="/Tumana/manifest.json">
+<link rel="apple-touch-icon" href="/Tumana/icon-192.png">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="dns-prefetch" href="//tile.openstreetmap.org">
@@ -186,7 +187,7 @@ img{content-visibility:auto;}
   <div id="nav" style="display:none;flex-shrink:0;background:#000;border-top:1px solid rgba(255,255,255,.08)"></div>
 </div>
 
-<div id="toast"></div>
+<div id="toast"></div><div id="ver" style="position:fixed;left:6px;bottom:3px;z-index:5;font-size:9px;color:rgba(128,128,128,.7);pointer-events:none">v105</div>
 <div id="ov" class="ov"><div id="sh" class="sh"></div></div>
 
 <script>setTimeout(function(){var e=document.getElementById('boot-err');var a=document.getElementById('app');if(e&&(!a||a.style.display==='none')){e.style.display='block';e.innerHTML='<div style="font-size:13px;color:#6b7280;line-height:1.7">Slow connection.<br>Please wait or check your data.</div>';}},8000);</script>
@@ -424,6 +425,7 @@ function processSyncQueue(){
 }
 window.addEventListener('online',function(){setTimeout(processSyncQueue,2000);});
 function cleanListeners(){
+  if(typeof _rcStop==='function')_rcStop();
   if(typeof OUNSUB==='function'){try{OUNSUB();}catch(e){}OUNSUB=null;}
   if(typeof SUNSUB==='function'){try{SUNSUB();}catch(e){}SUNSUB=null;}
 }
@@ -559,6 +561,7 @@ function loadFB(cb){
   }
 }
 function startApp(){
+  try{loadPlaceCfg();}catch(e){}
   if(!USER)return showRole();
   applyTheme();loadFeeConfig();
   // Load cached GPS
@@ -1106,7 +1109,7 @@ function showCart(){
   document.getElementById('proceed-checkout').addEventListener('click',function(){
     showSh('<div class="hd"></div><div style="font-size:18px;font-weight:800;margin-bottom:4px">&#x1F4CD; Delivery Location</div><div style="font-size:12px;color:rgba(255,255,255,.4);margin-bottom:12px">Enter where to deliver — fee is calculated from your GPS</div>'
       +(getSavedAddrs().length?'<div style="margin-bottom:10px"><div style="font-size:10px;font-weight:800;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px">&#x1F4CD; Saved Locations</div><div id="saved-addrs-list" style="display:flex;flex-wrap:wrap;gap:6px"></div></div>':'')
-      +'<div class="fld"><label>Delivery Location</label><div id="del-addr-card" style="display:flex;align-items:center;gap:10px;background:#111116;border:2px solid rgba(16,185,129,.2);border-radius:12px;padding:13px;cursor:pointer"><span style="font-size:20px">&#x1F3E0;</span><span id="del-addr-txt" style="flex:1;font-size:14px;color:rgba(255,255,255,.4)">Tap to select your location</span><span id="del-addr-chg" style="font-size:12px;color:#10b981;font-weight:700">Select ›</span></div><input id="del-addr" type="hidden"><button id="del-pin-btn" type="button" style="width:100%;margin:8px 0 0;padding:9px;background:rgba(16,185,129,.08);border:1px dashed rgba(16,185,129,.4);border-radius:10px;color:#10b981;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit">&#x1F4CD; Pin exact spot on map</button><div id="del-save-slot" style="display:none;align-items:center;gap:8px;margin-top:8px;background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.2);border-radius:10px;padding:10px"><span style="font-size:14px">&#x1F4CD;</span><input id="del-save-name" type="text" style="flex:1;background:transparent;border:none;color:#fff;font-size:13px;font-family:inherit;outline:none" placeholder="Name this location..."><button id="del-save-btn" style="background:#10b981;border:none;color:#fff;font-size:11px;font-weight:800;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit">Save</button></div></div>'
+      +'<div class="fld"><label>Delivery Location</label><div id="del-addr-card" style="display:flex;align-items:center;gap:10px;background:#111116;border:2px solid rgba(16,185,129,.2);border-radius:12px;padding:13px;cursor:pointer"><span style="font-size:20px">&#x1F3E0;</span><span id="del-addr-txt" style="flex:1;font-size:14px;color:rgba(255,255,255,.4)">Tap to select your location</span><span id="del-addr-chg" style="font-size:12px;color:#10b981;font-weight:700">Select ›</span></div><input id="del-addr" type="hidden"><button id="del-pin-btn" type="button" style="width:100%;margin:8px 0 0;padding:9px;background:rgba(16,185,129,.08);border:1px dashed rgba(16,185,129,.4);border-radius:10px;color:#10b981;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit">&#x1F4CD; Pin on map (WhatsApp style)</button><div id="del-save-slot" style="display:none;align-items:center;gap:8px;margin-top:8px;background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.2);border-radius:10px;padding:10px"><span style="font-size:14px">&#x1F4CD;</span><input id="del-save-name" type="text" style="flex:1;background:transparent;border:none;color:#fff;font-size:13px;font-family:inherit;outline:none" placeholder="Name this location..."><button id="del-save-btn" style="background:#10b981;border:none;color:#fff;font-size:11px;font-weight:800;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit">Save</button></div></div>'
       +
       +'<div class="fld"><label>Nearest Landmark</label><input id="del-land" type="text" placeholder="e.g. Opposite Market, near school gate" autocomplete="off"></div>'
       +'<button id="del-gps-btn" style="width:100%;padding:10px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:8px;color:rgba(255,255,255,.7);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:10px">&#x1F4CD; Use My GPS Location (auto-calculates fee)</button>'
@@ -1221,7 +1224,7 @@ function showCart(){
       var _hasShop=isCoord(shopLat)&&isCoord(shopLng),_hasCust=isCoord(window._custLat)&&isCoord(window._custLng);
       window._feeSrc='approx';
       if(_hasCust){
-        var _oLat=_hasShop?shopLat:-0.0236,_oLng=_hasShop?shopLng:35.0182;
+        var _oLat=_hasShop?shopLat:CHEMELIL_LAT,_oLng=_hasShop?shopLng:CHEMELIL_LNG;
         var _rk=roadKmCached(_oLat,_oLng,window._custLat,window._custLng);
         if(_rk!=null){km=Math.max(0.2,_rk);window._feeSrc='road';}
         else{
@@ -1402,40 +1405,35 @@ function showActiveOrder(orderId){
         h+='<div id="live-rider-map" style="width:100%;height:220px;border-radius:12px;background:#1a1a22;overflow:hidden"></div>';
         h+='<div id="live-rider-info" style="font-size:11px;color:rgba(255,255,255,.4);text-align:center;margin-top:4px;padding-bottom:4px">Loading rider location...</div>';
         h+='</div>';
+        h+='<div id="live-share-card" data-rider="'+_escA(o.rider_name||'the rider')+'" data-order="'+_escA(o.id)+'" style="margin:12px 0;padding:12px;border-radius:12px;background:#111116;border:1.5px solid rgba(16,185,129,.3)"></div>';
       }
       h+='<button class="btn bo" onclick="showOrds()" style="margin-top:8px">Back to Orders</button>';
       pg().innerHTML='<div style="padding:14px 18px 100px">'+h+'</div>';
+      try{_wireLiveShare(o);}catch(e){console.error(e);}
       // Init live rider map if rider assigned
       if(o.rider_phone&&document.getElementById('live-rider-map')){
         var _rSub=null;
         (function initLiveRiderMap(){
-          function _doMap(){
-            var L=window.L,el=document.getElementById('live-rider-map');if(!L||!el)return;
-            var cLat=o.delivery_lat||CHEMELIL_LAT,cLng=o.delivery_lng||CHEMELIL_LNG;
-            var lm=L.map(el,{zoomControl:false,attributionControl:false}).setView([cLat,cLng],15);
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(lm);
-            L.marker([cLat,cLng],{icon:L.divIcon({html:'<div style="font-size:22px;margin:-22px 0 0 -11px">&#x1F3E0;</div>',className:'',iconSize:[22,22]})}).addTo(lm);
-            var rMk=null;
-            loadFB(function(db2){
-              if(!db2)return;
-              _rSub=db2.collection('liveLocations').doc(o.rider_phone).onSnapshot(function(snap){
-                var info=document.getElementById('live-rider-info');
-                if(!snap.exists){if(info)info.textContent='Rider location not available yet';return;}
-                var d=snap.data();
-                if(!d.lat||!d.lng){if(info)info.textContent='Waiting for rider GPS...';return;}
-                if(rMk){rMk.setLatLng([d.lat,d.lng]);}
-                else{rMk=L.marker([d.lat,d.lng],{icon:L.divIcon({html:'<div style="font-size:26px;margin:-26px 0 0 -13px">&#x1F6F5;</div>',className:'',iconSize:[26,26]})}).addTo(lm).bindPopup(o.rider_name||'Rider');}
-                lm.fitBounds(L.latLngBounds([[cLat,cLng],[d.lat,d.lng]]),{padding:[30,30]});
-                var ago=Math.round((Date.now()-(d.ts||0))/60000);
-                if(info)info.textContent=d.online?'GPS: '+(ago<1?'just now':ago+'min ago')+' • '+o.rider_name:'Rider went offline';
-              });
+          var el=document.getElementById('live-rider-map');if(!el)return;
+          var cLat=isCoord(o.delivery_lat)?o.delivery_lat:CHEMELIL_LAT,cLng=isCoord(o.delivery_lng)?o.delivery_lng:CHEMELIL_LNG;
+          var tm=createTrackMap(el,cLat,cLng);
+          window._trackMapDestroy=function(){try{tm.destroy();}catch(e){}};
+          loadFB(function(db2){
+            if(!db2)return;
+            _rSub=db2.collection('liveLocations').doc(o.rider_phone).onSnapshot(function(snap){
+              var info=document.getElementById('live-rider-info');
+              if(!snap.exists){if(info)info.textContent='Rider location not available yet';return;}
+              var d=snap.data();
+              if(!isCoord(d.lat)||!isCoord(d.lng)){if(info)info.textContent='Waiting for rider GPS...';return;}
+              tm.setRider(d.lat,d.lng);
+              var ago=Math.round((Date.now()-(d.ts||0))/60000);
+              if(info)info.textContent=d.online?'GPS: '+(ago<1?'just now':ago+'min ago')+' \u2022 '+(o.rider_name||'Rider'):'Rider went offline';
             });
-          }
-          loadLeaflet(function(){setTimeout(_doMap,200);},function(){var i2=document.getElementById('live-rider-info');if(i2)i2.textContent='Map needs internet';});
+          });
         })();
         // Cleanup when navigating away
         var _prevPop=window._riderMapCleanup;
-        window._riderMapCleanup=function(){if(_rSub){try{_rSub();}catch(e){}_rSub=null;}if(_prevPop)_prevPop();};
+        window._riderMapCleanup=function(){if(_rSub){try{_rSub();}catch(e){}_rSub=null;}if(window._trackMapDestroy){window._trackMapDestroy();window._trackMapDestroy=null;}if(_prevPop)_prevPop();};
       }
       // Wire Pay Now
       var pb=document.getElementById('pay-now-btn');
@@ -1532,33 +1530,45 @@ function showPinResetRequest(phone,role,displayName){
 }
 
 
-// Chemelil default center
-var CHEMELIL_LAT=-0.0915,CHEMELIL_LNG=35.0224;
-var _leafletLoaded=false;
-
-// Chemelil area hardcoded locations (no internet needed)
+// Map start and the places people can pick. The old built-in list was never checked on the ground (it put "Chemelil"
+// about 10 km too far west), so only two towns that are known to be right stay here. The admin adds the real places from
+// the map screen (Admin > Settings > Manage places) and every phone picks them up. Chemelil Town is the owner's own reading.
+var CHEMELIL_LAT=-0.08767,CHEMELIL_LNG=35.12598; // Chemelil town centre (0°5'16"S 35°7'34"E), given by the owner from Google Maps
 var CHEMELIL_PLACES=[
-  {name:'Chemelil Market',lat:-0.0925,lng:35.0210},
-  {name:'Chemelil Sugar Factory',lat:-0.0856,lng:35.0289},
-  {name:'Chemelil Town Centre',lat:-0.0915,lng:35.0224},
-  {name:'Chemelil Health Centre',lat:-0.0902,lng:35.0198},
-  {name:'Chemelil Primary School',lat:-0.0931,lng:35.0215},
-  {name:'Chemelil Secondary School',lat:-0.0888,lng:35.0231},
-  {name:'Kachakwama',lat:-0.1020,lng:35.0150},
-  {name:'Kandolo',lat:-0.1054,lng:35.0098},
-  {name:'Miwani',lat:-0.0750,lng:35.0310},
-  {name:'Fort Ternan',lat:-0.1282,lng:35.1045},
-  {name:'Kibos',lat:-0.0412,lng:34.9823},
-  {name:'Muhoroni',lat:-0.1561,lng:35.1921},
-  {name:'Awasi',lat:-0.0820,lng:34.9710},
-  {name:'Chemelil Bridge',lat:-0.0944,lng:35.0235},
-  {name:'Sugar Belt Road',lat:-0.0900,lng:35.0260},
-  {name:'Chemelil Police Post',lat:-0.0919,lng:35.0208},
-  {name:'Chemelil Bus Stage',lat:-0.0920,lng:35.0218},
-  {name:'Chemelil Catholic Church',lat:-0.0930,lng:35.0200},
-  {name:'Nyakach',lat:-0.1200,lng:34.9800},
-  {name:'Kisumu CBD',lat:-0.1020,lng:34.7617},
+  {name:'Chemelil Town',lat:-0.08767,lng:35.12598},
+  {name:'Muhoroni',lat:-0.1534,lng:35.1992},
+  {name:'Kisumu CBD',lat:-0.0917,lng:34.7680}
 ];
+function applyPlaceCfg(cfg){
+  if(!cfg||typeof cfg!=='object')return;
+  if(Array.isArray(cfg.list)){
+    CHEMELIL_PLACES.length=0;
+    cfg.list.forEach(function(p){if(p&&p.name&&isCoord(p.lat)&&isCoord(p.lng))CHEMELIL_PLACES.push({name:String(p.name).slice(0,60),lat:p.lat,lng:p.lng});});
+  }
+  if(cfg.center&&isCoord(cfg.center.lat)&&isCoord(cfg.center.lng)){CHEMELIL_LAT=cfg.center.lat;CHEMELIL_LNG=cfg.center.lng;}
+}
+function loadPlaceCfg(){
+  loadFB(function(db){
+    if(!db)return;
+    db.collection('platform_config').doc('places').get().then(function(s){
+      if(!s.exists)return;
+      var d=s.data();
+      try{localStorage.setItem('tumana_places_cfg',JSON.stringify(d));}catch(e){}
+      applyPlaceCfg(d);
+    }).catch(function(){});
+  });
+}
+function savePlaceCfg(cb){
+  var cfg={list:CHEMELIL_PLACES.map(function(p){return{name:p.name,lat:p.lat,lng:p.lng};}),center:{lat:CHEMELIL_LAT,lng:CHEMELIL_LNG},by:(USER&&USER.phone)||'',ts:Date.now()};
+  try{localStorage.setItem('tumana_places_cfg',JSON.stringify(cfg));}catch(e){}
+  function later(){queueSync({type:'set',col:'platform_config',id:'places',data:cfg});if(cb)cb(false);}
+  loadFB(function(db){
+    if(!db){later();return;}
+    db.collection('platform_config').doc('places').set(cfg).then(function(){if(cb)cb(true);}).catch(later);
+  });
+}
+try{applyPlaceCfg(JSON.parse(localStorage.getItem('tumana_places_cfg')||'null'));}catch(e){}
+
 function searchLocalPlaces(query){
   var q=query.toLowerCase().trim();
   // Search pre-loaded + community locs
@@ -1569,42 +1579,6 @@ function searchLocalPlaces(query){
 }
 
 
-function geoSearch(inputId,suggestId,setLat,setLng,onDone){
-    var inp=document.getElementById(inputId);var sug=document.getElementById(suggestId);
-    if(!inp||!inp.value.trim()){toast('Type a place name first');return;}
-    var query=inp.value.trim();
-    // Check community locations first
-    var locs=getCommunityLocs();
-    var local=locs.filter(function(l){return l.name.toLowerCase().includes(query.toLowerCase());});
-    if(local.length){
-      var h='';local.slice(0,4).forEach(function(l){h+='<button class="geo-res" data-lat="'+l.lat+'" data-lng="'+l.lng+'" data-name="'+l.name+'" style="width:100%;text-align:left;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:8px;padding:7px 10px;font-size:12px;color:#10b981;cursor:pointer;font-family:inherit;margin-bottom:4px">&#x1F4CD; '+l.name+'</button>';});
-      if(sug)sug.innerHTML=h;
-      if(sug)sug.querySelectorAll('.geo-res').forEach(function(btn){btn.addEventListener('click',function(){
-        var n=this.getAttribute('data-name');var la=parseFloat(this.getAttribute('data-lat'));var ln=parseFloat(this.getAttribute('data-lng'));
-        if(inp)inp.value=n;if(sug)sug.innerHTML='';
-        window[setLat]=la;window[setLng]=ln;
-        saveCommunityLoc(n,la,ln);saveAddr(n,la,ln);updateFare();if(onDone)onDone(n,la,ln);
-        toast('Location set: '+n);
-      });});
-      return;
-    }
-    // Nominatim geocoding
-    if(sug)sug.innerHTML='<div style="font-size:11px;color:rgba(255,255,255,.4);padding:4px 0">Searching...</div>';
-    geocodePlace(query,function(err,results){
-      if(err||!results.length){if(sug)sug.innerHTML='<div style="font-size:11px;color:#ef4444;padding:4px 0">Not found — try a different name</div>';return;}
-      var h='';results.slice(0,4).forEach(function(r){h+='<button class="geo-res" data-lat="'+r.lat+'" data-lng="'+r.lng+'" data-name="'+r.name+'" style="width:100%;text-align:left;background:#1a1a22;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:7px 10px;font-size:12px;color:#fff;cursor:pointer;font-family:inherit;margin-bottom:4px">&#x1F4CD; '+r.name+'<div style="font-size:10px;color:rgba(255,255,255,.35)">'+r.fullName.slice(0,60)+'</div></button>';});
-      if(sug)sug.innerHTML=h;
-      if(sug)sug.querySelectorAll('.geo-res').forEach(function(btn){btn.addEventListener('click',function(){
-        var n=this.getAttribute('data-name');var la=parseFloat(this.getAttribute('data-lat'));var ln=parseFloat(this.getAttribute('data-lng'));
-        if(inp)inp.value=n;if(sug)sug.innerHTML='';
-        window[setLat]=la;window[setLng]=ln;
-        saveCommunityLoc(n,la,ln);saveAddr(n,la,ln);updateFare();if(onDone)onDone(n,la,ln);
-        toast('Location confirmed: '+n);
-      });});
-    });
-  }
-
-function showMapPicker(onConfirm,la,ln){_openLeafletPicker(onConfirm,la,ln);}
 function _custLocKey(){return USER&&USER.phone?'tumana_clocs_'+USER.phone:'tumana_clocs_guest';}
 
 function getMyLocations(){
@@ -1709,7 +1683,7 @@ function captureGPSLocation(onResult,onFail,onProgress){
 }
 
 function showLocationPicker(onConfirm,title,defLat,defLng){
-  if(window._pinFirst){window._pinFirst=false;_openLeafletPicker(onConfirm,defLat,defLng);return;}
+  if(window._pinFirst){window._pinFirst=false;openPinScreen(onConfirm,defLat,defLng);return;}
   var _selected=null; // {name,lat,lng}
   // Pre-select if coords match a known place
   if(defLat&&defLng){
@@ -1729,7 +1703,7 @@ function showLocationPicker(onConfirm,title,defLat,defLng){
       +'<span id="loc-gps-btn" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:18px;cursor:pointer" title="Use GPS">&#x1F4CD;</span>'
       +'</div>';
 
-    h+='<button id="loc-map-btn" style="width:100%;margin:0 0 10px;padding:12px;background:rgba(16,185,129,.1);border:1.5px solid rgba(16,185,129,.4);border-radius:10px;color:#10b981;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit">&#x1F5FA; Pin exact spot on map (best accuracy, no GPS)</button>';
+    h+='<button id="loc-map-btn" style="width:100%;margin:0 0 10px;padding:12px;background:rgba(16,185,129,.1);border:1.5px solid rgba(16,185,129,.4);border-radius:10px;color:#10b981;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit">&#x1F5FA; Pin on map (WhatsApp style)</button>';
     // Selected display
     h+='<div id="loc-selected" style="display:'+(  _selected?'flex':'none')+';align-items:center;gap:8px;background:rgba(16,185,129,.1);border:1.5px solid rgba(16,185,129,.3);border-radius:10px;padding:10px 12px;margin-bottom:10px">'
       +'<span style="font-size:18px">&#x2705;</span>'
@@ -1851,31 +1825,10 @@ function showLocationPicker(onConfirm,title,defLat,defLng){
   // GPS button
   var gpsBt=document.getElementById('loc-gps-btn');
   if(gpsBt)gpsBt.addEventListener('click',function(){
-    var btn=this;
-    btn.textContent='Getting...';
-    btn.disabled=true;
-    var _st={textContent:'',style:{color:''}};
-    getGPSRobust(function(lat,lng,acc){
-      var places=CHEMELIL_PLACES.concat(getMyLocations().filter(function(l){return l.lat&&l.lng;}));
-      var best=null,bestD=99999;
-      places.forEach(function(p){
-        if(!p.lat||!p.lng)return;
-        var d=Math.sqrt(Math.pow(p.lat-lat,2)+Math.pow(p.lng-lng,2));
-        if(d<bestD){bestD=d;best=p;}
-      });
-      var place=acc>150&&best&&bestD<0.005
-        ?{name:best.name,lat:best.lat,lng:best.lng}
-        :{name:'My Location ('+Math.round(acc)+'m)',lat:lat,lng:lng};
-      selectPlace(place);
-      var si2=document.getElementById('loc-search');if(si2)si2.value=place.name;
-      toast('GPS OK '+Math.round(acc)+'m'+(acc>150&&best?' near '+best.name:''));
-      btn.textContent='OK '+Math.round(acc)+'m';btn.style.color='#10b981';btn.disabled=false;
-      setTimeout(function(){btn.textContent='GPS';btn.style.color='';},5000);
-    },function(msg){
-      btn.textContent='GPS failed';btn.style.color='#ef4444';btn.disabled=false;
-      toast('GPS blocked - pin your spot on the map');setTimeout(function(){var _mb=document.getElementById('loc-map-btn');if(_mb)_mb.click();},700);
-      setTimeout(function(){btn.textContent='GPS';btn.style.color='';},4000);
-    },_st);
+    // GPS lives on the map screen: it shows progress, follows you live and says why when it cannot
+    var gLat=(_selected&&isCoord(_selected.lat))?_selected.lat:defLat,gLng=(_selected&&isCoord(_selected.lng))?_selected.lng:defLng;
+    hideSh();
+    setTimeout(function(){openPinScreen(onConfirm,gLat,gLng,null,true);},250);
   })
 
   var mapBt=document.getElementById('loc-map-btn');
@@ -1883,7 +1836,7 @@ function showLocationPicker(onConfirm,title,defLat,defLng){
     var mLat=(_selected&&isCoord(_selected.lat))?_selected.lat:defLat;
     var mLng=(_selected&&isCoord(_selected.lng))?_selected.lng:defLng;
     hideSh();
-    setTimeout(function(){_openLeafletPicker(onConfirm,mLat,mLng);},250);
+    setTimeout(function(){openPinScreen(onConfirm,mLat,mLng);},250);
   });
 
   // Confirm
@@ -1908,23 +1861,6 @@ function showLocationPicker(onConfirm,title,defLat,defLng){
   });
 }
 
-// Global helper for pickup form location taps
-window._openLocPick=function(field){
-  var isFrom=field==='pfr';
-  var title=isFrom?'Select Pickup Location':'Select Dropoff Location';
-  var latKey=isFrom?'_gpsLat':'_dropLat';
-  var lngKey=isFrom?'_gpsLng':'_dropLng';
-  showLocationPicker(function(lat,lng,name){
-    window[latKey]=lat;window[lngKey]=lng;
-    var inp=document.getElementById(field);if(inp)inp.value=name;
-    var disp=document.getElementById(field+'-display');
-    var txt=document.getElementById(field+'-txt');
-    if(txt)txt.textContent=name;
-    if(disp){disp.style.borderColor=isFrom?'rgba(16,185,129,.5)':'rgba(245,158,11,.5)';}
-    saveAddr(name,lat,lng);updateFare&&updateFare();
-  },title,window[latKey],window[lngKey]);
-};
-
 function isCoord(x){return typeof x==='number'&&isFinite(x);}
 function fmtDist(m){return m<1000?(Math.round(m/10)*10)+'m':(Math.round(m/100)/10)+'km';}
 function nearestPlace(lat,lng,list){
@@ -1939,49 +1875,11 @@ function nearestPlace(lat,lng,list){
 }
 function pinLabel(lat,lng,list){
   var n=nearestPlace(lat,lng,list);
-  if(!n||n.m>3000)return 'Pinned location';
+  if(!n||n.m>1500)return 'Pinned spot '+lat.toFixed(4)+', '+lng.toFixed(4);
   if(n.m<=120)return n.p.name;
   return 'Near '+n.p.name+' ('+fmtDist(n.m)+')';
 }
-// One loader for every map: stylesheet AND script must both arrive, or we fail cleanly
-var _lfState=0,_lfWait=[];
-function loadLeaflet(ok,fail){
-  if(_lfState===2&&window.L&&window.L.map){ok();return;}
-  _lfWait.push({ok:ok,fail:fail});
-  if(_lfState===1)return;
-  _lfState=1;
-  var cssOk=false,jsOk=!!(window.L&&window.L.map),over=false,lk=null,js=null,tm=null;
-  function end(good){
-    if(over)return;over=true;clearTimeout(tm);
-    _lfState=good?2:0;
-    if(!good){
-      if(lk&&!cssOk&&lk.parentNode)lk.parentNode.removeChild(lk);
-      if(js&&!jsOk&&js.parentNode)js.parentNode.removeChild(js);
-    }
-    var q=_lfWait;_lfWait=[];
-    for(var i=0;i<q.length;i++){try{if(good){q[i].ok();}else if(q[i].fail){q[i].fail();}}catch(e){}}
-  }
-  function check(){if(cssOk&&jsOk)end(true);}
-  tm=setTimeout(function(){end(false);},20000);
-  lk=document.getElementById('leaflet-css');
-  if(lk&&lk.getAttribute('data-ok')==='1'){cssOk=true;lk=null;}
-  else{
-    if(lk&&lk.parentNode)lk.parentNode.removeChild(lk);
-    lk=document.createElement('link');lk.id='leaflet-css';lk.rel='stylesheet';
-    lk.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';
-    lk.onload=function(){lk.setAttribute('data-ok','1');cssOk=true;check();};
-    lk.onerror=function(){end(false);};
-    document.head.appendChild(lk);
-  }
-  if(!jsOk){
-    js=document.createElement('script');
-    js.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
-    js.onload=function(){jsOk=true;check();};
-    js.onerror=function(){end(false);};
-    document.head.appendChild(js);
-  }
-  check();
-}
+
 
 // Road distance (km) over real roads: OSRM on OpenStreetMap data. Remembered per trip, so a repeat trip costs no data.
 var _rdMem={};
@@ -2011,60 +1909,818 @@ function roadKm(a,b,c,d,cb){ // cb(km,'road') for real roads, cb(km,'approx') = 
     .catch(function(){clearTimeout(tm);if(!late)cb(approx,'approx');});
 }
 
-function _openLeafletPicker(onConfirm,lat,lng,what){
-  var has=isCoord(lat)&&isCoord(lng);
-  var c0=has?[lat,lng]:[CHEMELIL_LAT,CHEMELIL_LNG];
-  var list=CHEMELIL_PLACES.concat(getMyLocations().filter(function(l){return isCoord(l.lat)&&isCoord(l.lng);}));
-  var cur=null;
-  showSh('<div class="hd"></div>'
-    +'<div style="font-size:15px;font-weight:800;margin-bottom:4px">Pin on Chemelil map</div>'
-    +'<div style="font-size:11px;color:rgba(255,255,255,.45);margin-bottom:8px">'+(what||'Tap the map where you want delivery')+', or drag the pin. Zoom in on your gate for the exact spot. Green dots are known places.</div>'
-    +'<div style="position:relative;height:290px;border-radius:12px;overflow:hidden;background:#1a1a22">'
-    +'<div id="lf-map" style="width:100%;height:100%"></div>'
-    +'<div id="lf-msg" style="position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(255,255,255,.6);text-align:center;padding:16px">Loading map...</div></div>'
-    +'<div id="lf-info" style="font-size:12px;text-align:center;margin:8px 0;color:rgba(255,255,255,.5)">Nothing pinned yet</div>'
-    +'<button id="lf-ok" class="btn bg" style="opacity:.5" disabled>Confirm pin</button>'
-    +'<button class="btn bo" onclick="hideSh()" style="margin-top:6px">Cancel</button>');
-  loadLeaflet(function(){
-    var el=document.getElementById('lf-map');if(!el)return;
-    var L=window.L,msg=document.getElementById('lf-msg');if(msg)msg.style.display='none';
-    var map=L.map(el,{minZoom:12,maxZoom:18}).setView(c0,has?17:15);
-    map.attributionControl.setPrefix(false);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'\u00a9 OpenStreetMap contributors',updateWhenIdle:true,keepBuffer:1}).addTo(map);
-    var pin=null;
-    function put(la,ln,name){
-      if(!pin){
-        pin=L.marker([la,ln],{draggable:true,icon:L.divIcon({className:'',html:'<div style="font-size:30px;line-height:34px;text-align:center">&#x1F4CD;</div>',iconSize:[34,34],iconAnchor:[17,32]})}).addTo(map);
-        pin.on('dragend',function(){var p=pin.getLatLng();put(p.lat,p.lng);});
-      }else{pin.setLatLng([la,ln]);}
-      cur={lat:la,lng:ln,name:name||pinLabel(la,ln,list)};
-      var inf=document.getElementById('lf-info');
-      if(inf)inf.textContent=cur.name+'  ('+la.toFixed(5)+', '+ln.toFixed(5)+')';
-      var okb=document.getElementById('lf-ok');if(okb){okb.disabled=false;okb.style.opacity='1';}
+var APP_VER='v105';
+
+// Pull a latitude/longitude out of text a customer pastes: WhatsApp / Google Maps / OpenStreetMap links, geo: links, or plain "lat, lng".
+function parseLatLng(t){
+  t=String(t||'');
+  try{t=decodeURIComponent(t.replace(/\+/g,' '));}catch(e){}
+  var P=[
+    /!3d(-?\d{1,2}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/,
+    /[?&#](?:q|ll|sll|query|destination|daddr|center)=\s*(-?\d{1,2}(?:\.\d+)?)[,\s]+(-?\d{1,3}(?:\.\d+)?)/,
+    /mlat=(-?\d{1,2}(?:\.\d+)?)&mlon=(-?\d{1,3}(?:\.\d+)?)/,
+    /#map=\d+\/(-?\d{1,2}(?:\.\d+)?)\/(-?\d{1,3}(?:\.\d+)?)/,
+    /geo:(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)/,
+    /@(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)/,
+    /(-?\d{1,2}\.\d{3,})\s*[,;\s]\s*(-?\d{1,3}\.\d{3,})/
+  ];
+  for(var i=0;i<P.length;i++){
+    var m=P[i].exec(t);
+    if(m){var la=parseFloat(m[1]),ln=parseFloat(m[2]);if(la>=-90&&la<=90&&ln>=-180&&ln<=180)return{lat:la,lng:ln};}
+  }
+  return null;
+}
+
+// Ask the phone for its position and, when that fails, say exactly why.
+// cb({ok:true,lat,lng,acc,perm,log}) or cb({ok:false,why:'unsupported|denied|timeout|unavailable',code,perm,log})
+function probeGPS(cb){
+  var geo=navigator.geolocation,log=[],perm='unknown';
+  if(!geo){cb({ok:false,why:'unsupported',code:0,perm:perm,log:['no navigator.geolocation']});return;}
+  var tries=[{enableHighAccuracy:false,timeout:8000,maximumAge:600000},{enableHighAccuracy:true,timeout:15000,maximumAge:0},{enableHighAccuracy:false,timeout:12000,maximumAge:0}];
+  function go(){
+    var i=0,last=0;
+    (function next(){
+      if(i>=tries.length){cb({ok:false,why:last===1?'denied':(last===3?'timeout':'unavailable'),code:last,perm:perm,log:log});return;}
+      var o=tries[i++],t0=Date.now(),n=i;
+      geo.getCurrentPosition(function(p){
+        log.push('try'+n+': ok +-'+Math.round(p.coords.accuracy)+'m');
+        cb({ok:true,lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,perm:perm,log:log});
+      },function(e){
+        last=(e&&e.code)||0;
+        log.push('try'+n+': code '+last+(e&&e.message?' '+String(e.message).slice(0,40):'')+' ('+(Date.now()-t0)+'ms)');
+        if(last===1)i=tries.length; // permission refused: more tries cannot help
+        next();
+      },o);
+    })();
+  }
+  try{
+    if(navigator.permissions&&navigator.permissions.query){
+      navigator.permissions.query({name:'geolocation'}).then(function(r){perm=r.state;go();},function(){go();});
+    }else{go();}
+  }catch(e){go();}
+}
+function gpsMessage(r){
+  var alt=' You can also drag the map, pick a nearby place, or paste a WhatsApp location.';
+  if(r.why==='unsupported')return 'This app cannot read the phone location.'+alt;
+  if(r.why==='denied')return 'Location is blocked for this app (permission: '+r.perm+'). Check Phone Settings > Apps > this app > Permissions > Location. If it is already allowed, this app cannot pass location through: open Tumana in Chrome (menu > Install app) for GPS.'+alt;
+  if(r.why==='timeout')return 'No GPS signal yet. Go outside or near a window and tap again - the first fix can take a minute.'+alt;
+  return 'The phone could not find its position. If Location is already ON, GPS needs a clear view of the sky and can take a minute. If it still fails, this app cannot reach your phone GPS: open Tumana in Chrome (menu > Install app).'+alt;
+}
+
+// Small map: tiles from OpenStreetMap, falling back to other tile servers; drag, pinch, double-tap, wheel.
+// Needs no outside script or stylesheet. Old browsers without pointer events use touch/mouse events.
+function createTileMap(host,o){
+  o=o||{};
+  var T=256,Z0=o.minZoom||12,Z1=o.maxZoom||18;
+  var PROV=[
+    {name:'OpenStreetMap',attr:'\u00a9 OpenStreetMap contributors',url:function(z,x,y){return 'https://tile.openstreetmap.org/'+z+'/'+x+'/'+y+'.png';}},
+    {name:'CARTO',attr:'\u00a9 OpenStreetMap contributors \u00a9 CARTO',url:function(z,x,y){return 'https://'+'abcd'.charAt((x+y)%4)+'.basemaps.cartocdn.com/rastertiles/voyager/'+z+'/'+x+'/'+y+'.png';}},
+    {name:'OSM France',attr:'\u00a9 OpenStreetMap contributors, HOT',url:function(z,x,y){return 'https://'+'abc'.charAt((x+y)%3)+'.tile.openstreetmap.fr/hot/'+z+'/'+x+'/'+y+'.png';}}
+  ];
+  var pi=0;
+  try{var sv=parseInt(localStorage.getItem('tumana_tp'),10);if(sv>=0&&sv<PROV.length)pi=sv;}catch(e){}
+  var ps=[{l:0,f:0},{l:0,f:0},{l:0,f:0}],tried={},provT=Date.now(),allDown=false;
+  var z=Math.max(Z0,Math.min(Z1,o.zoom||16)),cx=0,cy=0,w=300,h=300,tiles={},dots=[],mks={},gpsEl=null,gpsLL=null;
+  var alive=true,cbs={start:[],move:[],settle:[],prov:[],down:[]};
+  try{if(window.getComputedStyle(host).position==='static')host.style.position='relative';}catch(e){}
+  var layer=document.createElement('div');
+  layer.style.cssText='position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;background:#b8c2c7;touch-action:none;-webkit-user-select:none;user-select:none';
+  var tl=document.createElement('div'),ov=document.createElement('div');
+  tl.style.cssText='position:absolute;left:0;top:0';
+  ov.style.cssText='position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none';
+  layer.appendChild(tl);layer.appendChild(ov);host.appendChild(layer);
+  function fire(n){for(var i=0;i<cbs[n].length;i++){try{cbs[n][i]();}catch(e){console.error(e);}}}
+  function span(){return T*Math.pow(2,z);}
+  function toPx(lat,lng){var s=span(),sn=Math.sin(lat*Math.PI/180);return{x:(lng+180)/360*s,y:(0.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*s};}
+  function toLL(x,y){var s=span(),n=Math.PI-2*Math.PI*y/s;return{lat:180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n))),lng:x/s*360-180};}
+  function clampY(){var s=span();if(cy<0)cy=0;if(cy>s)cy=s;}
+  function clearTiles(){for(var k in tiles){var e=tiles[k];if(e.parentNode)e.parentNode.removeChild(e);}tiles={};}
+  function nextProv(){
+    tried[pi]=1;
+    var n=-1;
+    for(var k=1;k<=PROV.length;k++){var c=(pi+k)%PROV.length;if(!tried[c]){n=c;break;}}
+    if(n<0){allDown=true;clearTiles();render();fire('down');return;}
+    pi=n;provT=Date.now();clearTiles();render();fire('prov');
+  }
+  function watch(){
+    if(!alive||allDown)return;
+    var s=ps[pi];
+    if(s.l>0){try{localStorage.setItem('tumana_tp',String(pi));}catch(e){}return;}
+    if(Date.now()-provT>12000)nextProv();
+    if(alive&&!allDown)setTimeout(watch,1500);
+  }
+  function paintOverlay(left,top){
+    var i,p,x,y,vis,d,m;
+    for(i=0;i<dots.length;i++){
+      d=dots[i];p=toPx(d.lat,d.lng);x=p.x-left;y=p.y-top;vis=x>-60&&x<w+60&&y>-30&&y<h+30;
+      d.el.style.display=vis?'block':'none';
+      if(vis){d.el.style.left=Math.round(x)+'px';d.el.style.top=Math.round(y)+'px';d.lab.style.display=(z>=16||allDown)?'block':'none';}
     }
-    list.forEach(function(p){
-      var tip=document.createElement('span');tip.textContent=p.name;
-      L.circleMarker([p.lat,p.lng],{radius:7,weight:2,color:'#fff',fillColor:'#10b981',fillOpacity:.9,bubblingMouseEvents:false})
-        .addTo(map).bindTooltip(tip,{direction:'top'}).on('click',function(){put(p.lat,p.lng,p.name);});
+    for(var id in mks){
+      m=mks[id];p=toPx(m.lat,m.lng);x=p.x-left;y=p.y-top;vis=x>-60&&x<w+60&&y>-60&&y<h+60;
+      m.el.style.display=vis?'block':'none';
+      if(vis){m.el.style.left=Math.round(x)+'px';m.el.style.top=Math.round(y)+'px';}
+    }
+    if(gpsLL&&gpsEl){
+      var g=toPx(gpsLL.lat,gpsLL.lng),r=Math.max(10,gpsLL.acc/(156543.03392*Math.cos(gpsLL.lat*Math.PI/180)/Math.pow(2,z)));
+      gpsEl.style.display='block';gpsEl.style.left=Math.round(g.x-left-r)+'px';gpsEl.style.top=Math.round(g.y-top-r)+'px';
+      gpsEl.style.width=gpsEl.style.height=Math.round(2*r)+'px';
+    }
+    if(allDown){ // no pictures at all: show a plain grid so the places still read as a map
+      layer.style.backgroundImage='linear-gradient(rgba(0,0,0,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.07) 1px,transparent 1px)';
+      layer.style.backgroundSize='64px 64px';layer.style.backgroundPosition=(-left)+'px '+(-top)+'px';
+    }
+  }
+  function render(){
+    if(!alive)return;
+    w=layer.clientWidth||w;h=layer.clientHeight||h;
+    var left=cx-w/2,top=cy-h/2,n=Math.pow(2,z),keep={};
+    var x0=Math.floor(left/T),x1=Math.floor((left+w)/T),y0=Math.floor(top/T),y1=Math.floor((top+h)/T);
+    if(!allDown){
+      for(var ty=y0;ty<=y1;ty++){
+        if(ty<0||ty>=n)continue;
+        for(var tx=x0;tx<=x1;tx++){
+          var wx=((tx%n)+n)%n,key=z+'/'+tx+'/'+ty;
+          keep[key]=1;
+          var im=tiles[key];
+          if(!im){
+            im=document.createElement('img');im.alt='';im.draggable=false;
+            im.style.cssText='position:absolute;width:'+T+'px;height:'+T+'px;max-width:none;pointer-events:none';
+            (function(p,t){
+              t.onload=function(){ps[p].l++;};
+              t.onerror=function(){ps[p].f++;t.style.visibility='hidden';if(p===pi&&ps[p].l===0&&ps[p].f>=3)nextProv();};
+            })(pi,im);
+            im.src=PROV[pi].url(z,wx,ty);
+            tl.appendChild(im);tiles[key]=im;
+          }
+          im.style.left=Math.round(tx*T-left)+'px';im.style.top=Math.round(ty*T-top)+'px';
+        }
+      }
+    }
+    for(var k in tiles){if(!keep[k]){var e=tiles[k];if(e.parentNode)e.parentNode.removeChild(e);delete tiles[k];}}
+    paintOverlay(left,top);
+  }
+  function setZ(nz,fx,fy){ // zoom keeping the point under the finger (or the centre) fixed
+    nz=Math.max(Z0,Math.min(Z1,nz));if(nz===z)return false;
+    var f=(fx==null)?{x:w/2,y:h/2}:{x:fx,y:fy},pt=toLL(cx-w/2+f.x,cy-h/2+f.y);
+    z=nz;var p=toPx(pt.lat,pt.lng);cx=p.x-f.x+w/2;cy=p.y-f.y+h/2;clampY();return true;
+  }
+  var ptrs={},drag=null,pinch=null,lastTap=0,lastXY=null;
+  function cnt(){var n=0;for(var k in ptrs)n++;return n;}
+  function pdist(){var a=[],k;for(k in ptrs)a.push(ptrs[k]);return Math.sqrt(Math.pow(a[0].x-a[1].x,2)+Math.pow(a[0].y-a[1].y,2))||1;}
+  function pDown(id,x,y){
+    ptrs[id]={x:x,y:y};
+    if(cnt()===1){drag={x:x,y:y,cx:cx,cy:cy,t:Date.now(),moved:false};fire('start');}
+    else if(cnt()===2){drag=null;pinch={d:pdist()};}
+  }
+  function pMove(id,x,y){
+    if(!ptrs[id])return;
+    ptrs[id]={x:x,y:y};
+    if(pinch&&cnt()>=2){
+      var r=pdist()/pinch.d;
+      if(r>1.45){if(setZ(z+1)){render();fire('move');}pinch.d=pdist();}
+      else if(r<0.69){if(setZ(z-1)){render();fire('move');}pinch.d=pdist();}
+      return;
+    }
+    if(drag){
+      var dx=x-drag.x,dy=y-drag.y;
+      if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true;
+      if(drag.moved){cx=drag.cx-dx;cy=drag.cy-dy;clampY();render();fire('move');}
+    }
+  }
+  function pUp(id,x,y){
+    if(!ptrs[id])return;
+    delete ptrs[id];
+    if(pinch){if(cnt()<2){pinch=null;fire('settle');}return;}
+    if(drag){
+      var d=drag;drag=null;
+      if(!d.moved&&Date.now()-d.t<350){
+        var now=Date.now(),r=layer.getBoundingClientRect();
+        if(now-lastTap<320&&lastXY&&Math.abs(lastXY.x-x)<30&&Math.abs(lastXY.y-y)<30){
+          if(setZ(z+1,x-r.left,y-r.top))render();
+          lastTap=0;
+        }else{lastTap=now;lastXY={x:x,y:y};}
+      }
+      fire('settle');
+    }
+  }
+  if(window.PointerEvent){
+    layer.addEventListener('pointerdown',function(e){try{layer.setPointerCapture(e.pointerId);}catch(x){}pDown(e.pointerId,e.clientX,e.clientY);});
+    layer.addEventListener('pointermove',function(e){pMove(e.pointerId,e.clientX,e.clientY);});
+    layer.addEventListener('pointerup',function(e){pUp(e.pointerId,e.clientX,e.clientY);});
+    layer.addEventListener('pointercancel',function(e){pUp(e.pointerId,e.clientX,e.clientY);});
+  }else{ // older phone browsers
+    var tcb=function(fn){return function(e){var ts=e.changedTouches;for(var i=0;i<ts.length;i++)fn('t'+ts[i].identifier,ts[i].clientX,ts[i].clientY);if(e.cancelable)e.preventDefault();};};
+    layer.addEventListener('touchstart',tcb(pDown),{passive:false});
+    layer.addEventListener('touchmove',tcb(pMove),{passive:false});
+    layer.addEventListener('touchend',tcb(pUp),{passive:false});
+    layer.addEventListener('touchcancel',tcb(pUp),{passive:false});
+    layer.addEventListener('mousedown',function(e){pDown('m',e.clientX,e.clientY);});
+    layer.addEventListener('mousemove',function(e){pMove('m',e.clientX,e.clientY);});
+    layer.addEventListener('mouseup',function(e){pUp('m',e.clientX,e.clientY);});
+    layer.addEventListener('mouseleave',function(e){pUp('m',e.clientX,e.clientY);});
+  }
+  layer.addEventListener('wheel',function(e){e.preventDefault();var r=layer.getBoundingClientRect();if(setZ(z+(e.deltaY<0?1:-1),e.clientX-r.left,e.clientY-r.top)){render();fire('settle');}},{passive:false});
+  var onR=function(){render();fire('settle');};
+  window.addEventListener('resize',onR);
+  var api={
+    center:function(){return toLL(cx,cy);},
+    zoom:function(){return z;},
+    mpp:function(){var c=toLL(cx,cy);return 156543.03392*Math.cos(c.lat*Math.PI/180)/Math.pow(2,z);},
+    setView:function(lat,lng,zz){if(!isCoord(lat)||!isCoord(lng))return;if(zz!=null&&isFinite(zz))z=Math.max(Z0,Math.min(Z1,zz));var p=toPx(lat,lng);cx=p.x;cy=p.y;clampY();render();fire('settle');},
+    zoomBy:function(d){if(setZ(z+d)){render();fire('settle');}},
+    fit:function(pts,pad){
+      pad=pad||30;w=layer.clientWidth||w;h=layer.clientHeight||h;
+      for(var zz=Z1;zz>=Z0;zz--){
+        var s=T*Math.pow(2,zz),x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;
+        for(var i=0;i<pts.length;i++){
+          var sn=Math.sin(pts[i][0]*Math.PI/180),px=(pts[i][1]+180)/360*s,py=(0.5-Math.log((1+sn)/(1-sn))/(4*Math.PI))*s;
+          x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py);
+        }
+        if((x1-x0<=w-2*pad&&y1-y0<=h-2*pad)||zz===Z0){z=zz;cx=(x0+x1)/2;cy=(y0+y1)/2;break;}
+      }
+      clampY();render();fire('settle');
+    },
+    on:function(n,f){cbs[n].push(f);},
+    marks:function(list){
+      for(var i=0;i<dots.length;i++){if(dots[i].el.parentNode)dots[i].el.parentNode.removeChild(dots[i].el);}
+      dots=[];
+      list.forEach(function(p){
+        if(!isCoord(p.lat)||!isCoord(p.lng))return;
+        var el=document.createElement('div'),dot=document.createElement('i'),lab=document.createElement('b');
+        el.style.cssText='position:absolute;width:0;height:0;display:none';
+        dot.style.cssText='position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#10b981;border:2px solid #fff;box-sizing:border-box';
+        lab.style.cssText='position:absolute;left:8px;top:-8px;font:700 10px sans-serif;white-space:nowrap;color:#064e3b;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;display:none';
+        lab.textContent=p.name;el.appendChild(dot);el.appendChild(lab);ov.appendChild(el);
+        dots.push({el:el,lab:lab,lat:p.lat,lng:p.lng});
+      });
+      render();
+    },
+    removeMarker:function(id){var m=mks[id];if(m){if(m.el.parentNode)m.el.parentNode.removeChild(m.el);delete mks[id];render();}},
+    marker:function(id,lat,lng,html){
+      var m=mks[id];
+      if(!m){
+        var el=document.createElement('div'),inner=document.createElement('div');
+        el.style.cssText='position:absolute;width:0;height:0;display:none;z-index:5';
+        inner.style.cssText='position:absolute;left:-16px;top:-32px;width:32px;height:32px;font-size:26px;line-height:32px;text-align:center';
+        el.appendChild(inner);ov.appendChild(el);m=mks[id]={el:el,inner:inner};
+      }
+      m.lat=lat;m.lng=lng;if(html!=null)m.inner.innerHTML=html;
+      render();
+    },
+    gps:function(lat,lng,acc){
+      if(!gpsEl){
+        gpsEl=document.createElement('div');
+        gpsEl.style.cssText='position:absolute;display:none;border-radius:50%;box-sizing:border-box;background:rgba(59,130,246,.15);border:1.5px solid rgba(59,130,246,.6)';
+        var c=document.createElement('i');
+        c.style.cssText='position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#3b82f6;border:2px solid #fff;box-sizing:border-box';
+        gpsEl.appendChild(c);ov.appendChild(gpsEl);
+      }
+      gpsLL={lat:lat,lng:lng,acc:acc||0};render();
+    },
+    attribution:function(){return PROV[pi].attr;},
+    retry:function(){
+      tried={};allDown=false;pi=0;provT=Date.now();
+      for(var i=0;i<ps.length;i++){ps[i].l=0;ps[i].f=0;}
+      layer.style.backgroundImage='none';clearTiles();render();fire('prov');setTimeout(watch,1500);
+    },
+    stats:function(){return{prov:PROV[pi].name,loaded:ps[pi].l,failed:ps[pi].f,down:allDown,tried:PROV.map(function(p,i){return p.name+' '+ps[i].l+' ok/'+ps[i].f+' failed';})};},
+    destroy:function(){alive=false;window.removeEventListener('resize',onR);if(layer.parentNode)layer.parentNode.removeChild(layer);}
+  };
+  var p0=toPx(o.lat,o.lng);cx=p0.x;cy=p0.y;
+  render();
+  setTimeout(function(){render();fire('settle');},60);
+  setTimeout(watch,1500);
+  return api;
+}
+
+// Live map for a customer following a rider: customer's house + the rider, using the same small map.
+function createTrackMap(host,cLat,cLng,noHome){
+  host.innerHTML='';
+  var m=createTileMap(host,{lat:cLat,lng:cLng,zoom:16,minZoom:12,maxZoom:18});
+  if(!noHome)m.marker('cust',cLat,cLng,'&#x1F3E0;');
+  var at=document.createElement('div');
+  at.style.cssText='position:absolute;left:4px;bottom:2px;z-index:50;pointer-events:none;font-size:9px;color:#333;background:rgba(255,255,255,.7);padding:0 4px;border-radius:3px';
+  at.textContent=m.attribution();host.appendChild(at);
+  m.on('prov',function(){at.textContent=m.attribution();});
+  return{
+    map:m,
+    setRider:function(lat,lng){m.marker('rider',lat,lng,'&#x1F6F5;');m.fit([[cLat,cLng],[lat,lng]],40);},
+    destroy:function(){m.destroy();}
+  };
+}
+
+// WhatsApp-style pin screen: the pin stays in the middle, you drag the map under it.
+function openPinScreen(onConfirm,lat,lng,what,autoGps,admin){
+  admin=!!admin&&!!USER&&USER.role==='admin';
+  var has=isCoord(lat)&&isCoord(lng);
+  var mine=null;
+  try{mine=getMyLocations().filter(function(l){return isCoord(l.lat)&&isCoord(l.lng);})[0]||null;}catch(e){}
+  if(admin)mine=null;
+  var c0=has?{lat:lat,lng:lng}:(mine?{lat:mine.lat,lng:mine.lng}:{lat:CHEMELIL_LAT,lng:CHEMELIL_LNG});
+  function buildList(){
+    var l=CHEMELIL_PLACES.slice();
+    if(!admin){
+      try{getMyLocations().forEach(function(x){if(isCoord(x.lat)&&isCoord(x.lng))l.push({name:x.name,lat:x.lat,lng:x.lng});});}catch(e){}
+      try{getCommunityLocs().forEach(function(x){if(x&&x.name&&isCoord(x.lat)&&isCoord(x.lng))l.push({name:x.name,lat:x.lat,lng:x.lng});});}catch(e){}
+    }
+    return l;
+  }
+  var list=buildList();
+  var old=document.getElementById('pinscreen');if(old&&old.parentNode)old.parentNode.removeChild(old);
+  if(!document.getElementById('ps-css')){var stl=document.createElement('style');stl.id='ps-css';stl.textContent=PS_CSS;document.head.appendChild(stl);}
+  var el=document.createElement('div');el.id='pinscreen';
+  var ADMIN_HTML='<div id="ps-admin"><div class="ps-lab">ADMIN - PLACES EVERYONE SEES</div>'
+    +'<div class="ps-arow"><input id="pa-name" type="text" class="ps-linkin" placeholder="Name of the place at the pin"><button id="pa-add" type="button" class="ps-linkgo">Add here</button></div>'
+    +'<button id="pa-center" type="button" class="ps-abtn b">Set map start here</button>'
+    +'<div id="pa-list" class="ps-alist"></div></div>';
+  el.innerHTML=''
+    +'<div class="ps-hd"><button id="ps-x" type="button" class="ps-x">&#x2715;</button><div class="ps-hdt"><div class="ps-ti">'+(admin?'Manage places':'Pin location')+'</div><div id="ps-sub" class="ps-su"></div></div><button id="ps-info" type="button" class="ps-i">i</button></div>'
+    +'<pre id="ps-diag" class="ps-diag"></pre>'
+    +'<div id="ps-wrap" class="ps-wrap">'
+    +'<div class="ps-dot"></div>'
+    +'<div id="ps-pin" class="ps-pin"><svg width="34" height="46" viewBox="0 0 34 46" style="display:block"><path d="M17 45C17 45 2 28.5 2 16.5a15 15 0 0 1 30 0C32 28.5 17 45 17 45z" fill="#ef4444" stroke="#fff" stroke-width="2"/><circle cx="17" cy="16.5" r="5.5" fill="#fff"/></svg></div>'
+    +'<div class="ps-zoom"><button id="ps-zi" type="button" class="ps-zb">+</button><button id="ps-zo" type="button" class="ps-zb">&#x2212;</button></div>'
+    +'<div id="ps-scale" class="ps-scale"><div id="ps-scale-t" class="ps-scale-t">100 m</div><div id="ps-scale-b" class="ps-scale-b"></div></div>'
+    +'<div id="ps-attr" class="ps-attr">&copy; OpenStreetMap contributors</div>'
+    +'<div id="ps-msg" class="ps-msg"></div>'
+    +'</div>'
+    +'<div class="ps-panel">'
+    +'<button id="ps-gps" type="button" class="ps-gps">&#x1F4E1; Use my current location</button>'
+    +'<button id="ps-link" type="button" class="ps-linkbtn">&#x1F4CE; Paste a WhatsApp / Google Maps location</button>'
+    +'<div id="ps-linkrow" class="ps-linkrow"><input id="ps-linkin" type="text" placeholder="Paste the link or coordinates" class="ps-linkin"><button id="ps-linkgo" type="button" class="ps-linkgo">Use</button></div>'
+    +'<div id="ps-name" class="ps-name">Move the map to place the pin</div>'
+    +'<div id="ps-xy" class="ps-xy"></div>'
+    +'<div class="ps-lab">NEARBY PLACES</div>'
+    +'<div id="ps-near" class="ps-near"></div>'
+    +(admin?ADMIN_HTML:'')
+    +'<button id="ps-ok" type="button" class="btn bg" style="margin-top:8px;opacity:.5" disabled>Confirm location</button></div>';
+  document.body.appendChild(el);
+  function g(id){return document.getElementById(id);}
+  // Buttons act on finger-up as well as click: some phones drop the click that follows a map drag. One action per tap.
+  function tap(btn,fn){
+    var skipUntil=0,dn=false;
+    btn.addEventListener('click',function(ev){if(Date.now()<skipUntil)return;fn.call(btn,ev);});
+    if(window.PointerEvent){
+      btn.addEventListener('pointerdown',function(){dn=true;});
+      btn.addEventListener('pointercancel',function(){dn=false;});
+      btn.addEventListener('pointerup',function(ev){if(!dn)return;dn=false;skipUntil=Date.now()+450;fn.call(btn,ev);});
+      // the browser's follow-up click would land on whatever is under a screen we just closed: cancel it for touches
+      btn.addEventListener('touchend',function(ev){if(ev.cancelable)ev.preventDefault();},{passive:false});
+    }
+  }
+  var map=null,cur=null,touched=false,gpsInfo='',nk='',revT=null;
+  function note(t,retry,kind,action){
+    var m=g('ps-msg');if(!m)return;
+    m.innerHTML='';nk=kind||'';
+    if(!t){m.style.display='none';return;}
+    var s=document.createElement('div');s.textContent=t;m.appendChild(s);
+    if(retry){
+      var b=document.createElement('button');b.type='button';b.id='ps-retry';b.textContent='Retry map';
+      b.className='ps-abtn g';
+      b.onclick=function(){note('');if(map)map.retry();};
+      m.appendChild(b);
+    }
+    if(action){
+      var ab=document.createElement('button');ab.type='button';ab.id='ps-chrome';ab.textContent=action.label;
+      ab.className='ps-abtn b';
+      ab.onclick=action.fn;m.appendChild(ab);
+    }
+    m.style.display='block';
+  }
+  function paintSel(){
+    if(!cur||!g('ps-name'))return;
+    g('ps-name').textContent=cur.name;
+    g('ps-xy').textContent=cur.lat.toFixed(5)+', '+cur.lng.toFixed(5);
+    var ok=g('ps-ok');ok.disabled=false;ok.style.opacity='1';
+    var near=list.map(function(p){return{p:p,m:haversineKm(cur.lat,cur.lng,p.lat,p.lng)*1000};}).filter(function(n){return n.m<=5000;}).sort(function(a,b){return a.m-b.m;}).slice(0,6);
+    var box=g('ps-near');box.innerHTML='';
+    if(!near.length){var hint=document.createElement('div');hint.className='ps-xy';hint.textContent='No saved places within 5 km. Your pin is exact - you can confirm it.';box.appendChild(hint);return;}
+    near.forEach(function(n){
+      var b=document.createElement('button');b.type='button';b.className='ps-chip';
+      b.textContent=n.p.name+' \u00b7 '+fmtDist(n.m);
+      b.onclick=function(){
+        if(map)map.setView(n.p.lat,n.p.lng,Math.max(map.zoom(),17));
+        else{cur={lat:n.p.lat,lng:n.p.lng,name:n.p.name};paintSel();}
+      };
+      box.appendChild(b);
     });
-    map.on('click',function(e){put(e.latlng.lat,e.latlng.lng);});
-    if(has)put(lat,lng);
-    setTimeout(function(){map.invalidateSize();},300);
-    setTimeout(function(){map.invalidateSize();},900);
-    var btn=document.getElementById('lf-ok');
-    if(btn)btn.addEventListener('click',function(){
+  }
+  function scale(){
+    if(!map||!g('ps-scale-b'))return;
+    var mpp=map.mpp(),steps=[10,20,50,100,200,500,1000,2000,5000],d=steps[steps.length-1];
+    for(var i=0;i<steps.length;i++){if(steps[i]/mpp>=55){d=steps[i];break;}}
+    g('ps-scale-b').style.width=Math.max(20,Math.round(d/mpp))+'px';
+    g('ps-scale-t').textContent=d>=1000?(d/1000)+' km':d+' m';
+  }
+  function settle(){
+    if(!map||!g('ps-wrap'))return;
+    var c=map.center();
+    cur={lat:c.lat,lng:c.lng,name:pinLabel(c.lat,c.lng,list)};
+    paintSel();scale();
+    if(nk==='tiles'&&map.stats().loaded>0)note('');
+    if(!admin&&cur.name.indexOf('Pinned spot')===0){ // no known place here: ask OpenStreetMap for the road / village name
+      clearTimeout(revT);var c2=cur;
+      revT=setTimeout(function(){reverseName(c2.lat,c2.lng,function(n){if(n&&cur===c2&&g('ps-name')){c2.name=n;paintSel();}});},700);
+    }
+  }
+  function diagText(){
+    var s=map?map.stats():null,L=[];
+    L.push('Tumana '+APP_VER);
+    L.push('Online: '+navigator.onLine+(navigator.connection&&navigator.connection.effectiveType?' ('+navigator.connection.effectiveType+')':''));
+    L.push('Browser: '+String(navigator.userAgent||'?').replace(/^Mozilla\/5\.0 /,'').slice(0,110));
+    L.push('Pointer events: '+(window.PointerEvent?'yes':'NO (using touch events)'));
+    L.push(s?('Map: '+s.prov+' | pictures loaded '+s.loaded+', failed '+s.failed+(s.down?' | ALL SERVERS FAILED':'')):'Map: did not start');
+    if(s)L.push('Servers: '+s.tried.join(' ; '));
+    L.push('Pin: '+(cur?cur.lat.toFixed(5)+', '+cur.lng.toFixed(5):'-'));
+    L.push('GPS: '+(gpsInfo||'not tried yet'));
+    return L.join('\n');
+  }
+  function close(){stopLive();window._pinBack=null;try{if(map)map.destroy();}catch(e){}map=null;window._pinMap=null;if(el.parentNode)el.parentNode.removeChild(el);}
+  g('ps-sub').textContent=what||'Drag the map so the pin sits on your exact spot';
+  try{
+    map=createTileMap(g('ps-wrap'),{lat:c0.lat,lng:c0.lng,zoom:has?17:(mine?16:15),minZoom:12,maxZoom:18});
+    window._pinMap=map;
+    map.marks(list);
+    map.on('start',function(){touched=true;if(live&&following){following=false;setGpsBtn();}});
+    map.on('move',function(){var c=map.center(),x=g('ps-xy');if(x)x.textContent=c.lat.toFixed(5)+', '+c.lng.toFixed(5);scale();});
+    map.on('settle',settle);
+    map.on('prov',function(){var a=g('ps-attr');if(a&&map)a.textContent=map.attribution();});
+    map.on('down',function(){note('Map pictures could not load from any server. The places are still shown. Pick a nearby place, paste a WhatsApp location, or retry.',true,'tiles');});
+  }catch(err){
+    map=null;console.error(err);
+    note('The map could not start. Pick one of the nearby places below or paste a WhatsApp location.');
+    cur={lat:c0.lat,lng:c0.lng,name:pinLabel(c0.lat,c0.lng,list)};paintSel();
+  }
+  setTimeout(function(){if(map&&g('ps-wrap')&&map.stats().loaded===0&&!map.stats().down&&!nk)note('Map pictures are slow or missing. You can still pick a nearby place or paste a WhatsApp location.',false,'tiles');},8000);
+  // If the phone already allowed location for this app, centre on it quietly (never asks, never shows an error)
+  if(!has&&!admin){
+    try{
+      if(navigator.permissions&&navigator.permissions.query&&navigator.geolocation){
+        navigator.permissions.query({name:'geolocation'}).then(function(r){
+          if(r.state==='granted'&&!touched){
+            navigator.geolocation.getCurrentPosition(function(p){
+              if(!touched&&map&&p.coords.accuracy<=1500){map.gps(p.coords.latitude,p.coords.longitude,p.coords.accuracy);map.setView(p.coords.latitude,p.coords.longitude,p.coords.accuracy<=80?18:17);}
+            },function(){},{enableHighAccuracy:false,timeout:4000,maximumAge:120000});
+          }
+        },function(){});
+      }
+    }catch(e){}
+  }
+  tap(g('ps-zi'),function(){if(map)map.zoomBy(1);});
+  tap(g('ps-zo'),function(){if(map)map.zoomBy(-1);});
+  tap(g('ps-x'),close);
+  tap(g('ps-info'),function(){var d=g('ps-diag');if(d.style.display==='block'){d.style.display='none';return;}d.textContent=diagText();d.style.display='block';});
+  var live=null,following=false,gpsPerm='unknown',gpsLog=[],lastCode=0;
+  try{if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(function(r){gpsPerm=r.state;},function(){});}catch(x){}
+  function gpsLogAdd(t){gpsLog.push(t);gpsInfo=gpsLog.join(' ; ');}
+  function setGpsBtn(){
+    var b=g('ps-gps');if(!b)return;
+    b.disabled=false;
+    if(live&&live.waiting){b.innerHTML='&#x1F4E1; Finding GPS signal... - tap to cancel';b.style.color='#fbbf24';}
+    else if(live&&live.lost){b.innerHTML='&#x1F50D; Searching for GPS signal... - tap to stop';b.style.color='#fbbf24';}
+    else if(live){var ac=live.acc!=null?' \u00b1'+Math.round(live.acc)+'m':'';b.innerHTML=following?'&#x1F7E2; Live'+ac+' - tap to stop':'&#x1F4CD; Live'+ac+' - tap to re-centre';b.style.color=following?'#4ade80':'#60a5fa';}
+    else{b.innerHTML='&#x1F4E1; Use my current location';b.style.color='#60a5fa';}
+  }
+  function stopLive(){
+    if(live){try{navigator.geolocation.clearWatch(live.id);}catch(x){}clearTimeout(live.timer);clearTimeout(live.give);}
+    live=null;following=false;setGpsBtn();
+  }
+  function gpsFail(why){ // final failure: say why, and offer the way around it
+    gpsLogAdd('gave up: '+why);stopLive();
+    note(gpsMessage({why:why,perm:gpsPerm}),false,'gps',{label:'\uD83D\uDCCB Copy link to open Tumana in Chrome',fn:function(){
+      copyChromeLink(function(okc){note(okc?'Link copied. Open Chrome, paste it in the address bar, then tap the menu (three dots) > Install app.':'Open Chrome and type: '+chromeLink().replace('https://',''),false,'gps');});
+    }});
+  }
+  function startLive(){ // like WhatsApp: wait for the first GPS fix (can take up to a minute outside), then keep following until you drag or stop
+    if(live)return;
+    if(!navigator.geolocation){gpsFail('unsupported');return;}
+    note('');gpsLog.length=0;lastCode=0;
+    var t0=Date.now();
+    live={id:null,lat:null,lng:null,acc:null,timer:null,give:null,waiting:true,lost:false,firstFix:false};following=true;
+    gpsLogAdd('permission='+gpsPerm);
+    try{
+      live.id=navigator.geolocation.watchPosition(function(p){
+        if(!live)return;
+        var la=p.coords.latitude,ln=p.coords.longitude,ac=p.coords.accuracy,first=!live.firstFix;
+        live.lat=la;live.lng=ln;live.acc=ac;live.lost=false;live.waiting=false;
+        if(first){live.firstFix=true;clearTimeout(live.give);gpsLogAdd('first fix after '+(Date.now()-t0)+'ms +-'+Math.round(ac)+'m');}
+        if(nk==='gps')note('');
+        if(map){map.gps(la,ln,ac);if(following)map.setView(la,ln,first?(ac<=80?18:17):null);}
+        else{cur={lat:la,lng:ln,name:'My Location (\u00b1'+Math.round(ac)+'m)'};paintSel();}
+        setGpsBtn();
+      },function(er){
+        var cd=(er&&er.code)||0;lastCode=cd;gpsLogAdd('error code '+cd+' after '+(Date.now()-t0)+'ms');
+        if(cd===1){gpsFail('denied');return;}
+        if(!live)return;
+        if(live.firstFix){live.lost=true;setGpsBtn();note('GPS signal lost for a moment - still trying. Move near a window or outside.',false,'gps');}
+        else note('Still looking for your GPS signal. Go outside or near a window - the first fix can take up to a minute.',false,'gps');
+      },{enableHighAccuracy:true,maximumAge:5000,timeout:60000});
+    }catch(x){live=null;following=false;gpsFail('unavailable');return;}
+    live.give=setTimeout(function(){if(live&&!live.firstFix)gpsFail(lastCode===3?'timeout':'unavailable');},window._gpsGiveUp||75000);
+    live.timer=setTimeout(function(){stopLive();note('Live location stopped after 3 minutes to save battery. Tap the blue button to start again.',false,'gps');},180000);
+    setGpsBtn();
+  }
+  window._pinBack=function(){ // phone back button: close the diagnostics panel, then the paste row, then the map screen
+    var d=g('ps-diag');if(d&&d.style.display==='block'){d.style.display='none';return true;}
+    var r=g('ps-linkrow');if(r&&r.style.display==='flex'){r.style.display='none';return true;}
+    if(!document.getElementById('pinscreen'))return false;
+    close();return true;
+  };
+  tap(g('ps-gps'),function(){
+    if(live&&following){stopLive();return;}
+    if(live&&!live.waiting&&!following){following=true;if(map&&live.lat!=null)map.setView(live.lat,live.lng,null);setGpsBtn();return;}
+    startLive();
+  });
+  if(autoGps)startLive();
+  function adminPaint(){
+    var box=g('pa-list');if(!box)return;box.innerHTML='';
+    CHEMELIL_PLACES.forEach(function(p){
+      var row=document.createElement('div');row.className='ps-arow2';
+      var n=document.createElement('div');n.className='ps-an';n.textContent=p.name;row.appendChild(n);
+      function mk(t,cls,fn){var x=document.createElement('button');x.type='button';x.className='ps-ab '+cls;x.textContent=t;x.onclick=fn;row.appendChild(x);return x;}
+      mk('Go','',function(){if(map)map.setView(p.lat,p.lng,17);});
+      mk('Move here','',function(){if(!cur)return;p.lat=cur.lat;p.lng=cur.lng;adminSave('Moved '+p.name);});
+      var armed=false;
+      mk('Delete','r',function(){
+        var me=this;
+        if(!armed){armed=true;me.textContent='Sure?';setTimeout(function(){armed=false;me.textContent='Delete';},3000);return;}
+        CHEMELIL_PLACES.splice(CHEMELIL_PLACES.indexOf(p),1);adminSave('Deleted '+p.name);
+      });
+      box.appendChild(row);
+    });
+    if(!CHEMELIL_PLACES.length){var e2=document.createElement('div');e2.className='ps-xy';e2.textContent='No places yet. Put the pin on a real spot, type its name, tap Add here.';box.appendChild(e2);}
+  }
+  function adminSave(msg){
+    list=buildList();if(map)map.marks(list);paintSel();adminPaint();
+    savePlaceCfg(function(sent){note(msg+(sent?' - saved for everyone.':' - saved on this phone, will upload when online.'),false,'admin');});
+  }
+  if(admin){
+    tap(g('pa-add'),function(){
+      var nm=(g('pa-name').value||'').trim().slice(0,60);
+      if(nm.length<2){note('Type the name of the place first.',false,'admin');return;}
       if(!cur)return;
-      hideSh();try{map.remove();}catch(e){}
-      window._custLat=cur.lat;window._custLng=cur.lng;
-      saveAddr(cur.name,cur.lat,cur.lng);
-      onConfirm(cur.lat,cur.lng,cur.name);
+      var ex=CHEMELIL_PLACES.filter(function(p){return p.name.toLowerCase()===nm.toLowerCase();})[0];
+      if(ex){ex.lat=cur.lat;ex.lng=cur.lng;}else CHEMELIL_PLACES.push({name:nm,lat:cur.lat,lng:cur.lng});
+      g('pa-name').value='';adminSave((ex?'Moved ':'Added ')+nm);
     });
-  },function(){
-    var m=document.getElementById('lf-msg');
-    if(m)m.innerHTML='Map needs internet.<br>Close this and pick from the Places list.';
+    tap(g('pa-center'),function(){if(!cur)return;CHEMELIL_LAT=cur.lat;CHEMELIL_LNG=cur.lng;adminSave('Map start set here');});
+    g('ps-ok').style.display='none';adminPaint();
+  }
+  tap(g('ps-link'),function(){var r=g('ps-linkrow');var open=r.style.display==='flex';r.style.display=open?'none':'flex';if(!open)g('ps-linkin').focus();});
+  tap(g('ps-linkgo'),function(){
+    var txt=g('ps-linkin').value,p=parseLatLng(txt);
+    if(!p){
+      note(/maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs/i.test(txt)?'That is a short link and has no coordinates inside. Open it in Google Maps, then copy the full link (or the coordinates) and paste that.':'I could not find a location in that text. Paste the WhatsApp location message, a Google Maps link, or coordinates like -0.0925, 35.021.',false,'link');
+      return;
+    }
+    note('');
+    if(map)map.setView(p.lat,p.lng,18);else{cur={lat:p.lat,lng:p.lng,name:pinLabel(p.lat,p.lng,list)};paintSel();}
+    var far=haversineKm(p.lat,p.lng,CHEMELIL_LAT,CHEMELIL_LNG);
+    if(far>60)note('Note: that spot is '+Math.round(far)+' km from Chemelil. Check it is the right place.',false,'link');
+  });
+  tap(g('ps-ok'),function(){
+    if(!cur)return;
+    var r=cur;close();
+    window._custLat=r.lat;window._custLng=r.lng;
+    saveAddr(r.name,r.lat,r.lng);
+    onConfirm(r.lat,r.lng,r.name);
   });
 }
 
+// ── LIVE LOCATION: customer shares where they are with the rider (like WhatsApp "share live location") ──
+function _escA(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function _liveAgo(ts){var s=Math.round((Date.now()-(ts||0))/1000);return s<5?'just now':(s<90?s+'s ago':Math.round(s/60)+' min ago');}
+function liveMsg(why){
+  if(why==='denied')return 'Location is blocked for this app. Allow it in Phone Settings > Apps > this app > Permissions > Location, or open Tumana in Chrome (menu > Install app) to share live location.';
+  if(why==='timeout')return 'No GPS signal yet. Go near a window or outside and try again.';
+  if(why==='unsupported')return 'This app cannot read the phone location. Open Tumana in Chrome (menu > Install app) to share live location.';
+  return 'The phone could not find its position. Turn ON Location (GPS) and try again outside.';
+}
+function paintLivePill(){
+  var p=document.getElementById('live-pill');
+  if(!window._custLive){if(p&&p.parentNode)p.parentNode.removeChild(p);return;}
+  if(p)return;
+  p=document.createElement('div');p.id='live-pill';
+  p.style.cssText='position:fixed;left:50%;top:52px;transform:translateX(-50%);z-index:99990;background:#16a34a;color:#fff;font-size:12px;font-weight:800;padding:7px 14px;border-radius:20px;box-shadow:0 2px 10px rgba(0,0,0,.4);cursor:pointer;white-space:nowrap';
+  p.innerHTML='&#x1F4E1; Sharing live location - tap to stop';
+  p.onclick=function(){stopCustLive();toast('Live location stopped');};
+  document.body.appendChild(p);
+}
+function startCustLive(order){
+  stopCustLive(true);
+  if(!navigator.geolocation)return{ok:false,why:'unsupported'};
+  var st=window._custLive={orderId:order.id,since:Date.now(),lat:null,lng:null,acc:null,last:0,wrote:0,wLat:null,wLng:null,watch:null,beat:null,ou:null,pend:null};
+  function write(force){
+    if(st!==window._custLive||st.lat===null)return;
+    var now=Date.now();
+    var moved=st.wLat===null||haversineKm(st.wLat,st.wLng,st.lat,st.lng)*1000>15;
+    if(!force&&!(moved&&now-st.wrote>6000)){
+      if(moved&&!st.pend)st.pend=setTimeout(function(){st.pend=null;write(false);},Math.max(200,6000-(now-st.wrote)+50)); // trailing write: the last position after a pause is never lost
+      return;
+    }
+    st.wrote=now;st.wLat=st.lat;st.wLng=st.lng;
+    loadFB(function(db){
+      if(!db||st!==window._custLive)return;
+      db.collection('liveLocations').doc(USER.phone).set({lat:st.lat,lng:st.lng,acc:Math.round(st.acc||0),ts:now,online:true,role:'customer',order:st.orderId,name:USER.name||''}).catch(function(){});
+    });
+  }
+  try{
+    st.watch=navigator.geolocation.watchPosition(function(p){
+      st.lat=p.coords.latitude;st.lng=p.coords.longitude;st.acc=p.coords.accuracy;st.last=Date.now();
+      window._liveShareErr='';write(false);paintLiveShare();
+    },function(e){
+      var c=(e&&e.code)||2;
+      window._liveShareErr=(c===1)?liveMsg('denied'):((st.lat===null&&Date.now()-st.since>45000)?liveMsg(c===3?'timeout':'unavailable'):'GPS signal lost for a moment - still trying. You are not shared until it comes back.');
+      if(c===1)stopCustLive(true);
+      paintLiveShare();
+    },{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
+  }catch(e){window._custLive=null;return{ok:false,why:'unavailable'};}
+  st.beat=setInterval(function(){ // keeps "online" fresh even when standing still; stops by itself after 3 hours
+    if(st!==window._custLive)return;
+    if(Date.now()-st.since>3*3600*1000){stopCustLive();return;}
+    write(true);paintLiveShare();
+  },30000);
+  loadFB(function(db){ // stop automatically the moment the order is delivered or cancelled
+    if(!db||st!==window._custLive)return;
+    st.ou=db.collection('delivery_orders').doc(st.orderId).onSnapshot(function(s){
+      var d=s.exists?s.data():null;
+      if(!d||d.status==='delivered'||d.status==='rejected'||d.status==='cancelled')stopCustLive();
+    });
+  });
+  paintLivePill();
+  return{ok:true};
+}
+function stopCustLive(silent){
+  var st=window._custLive;if(!st)return;
+  window._custLive=null;
+  try{if(st.watch!=null)navigator.geolocation.clearWatch(st.watch);}catch(e){}
+  clearInterval(st.beat);clearTimeout(st.pend);
+  if(st.ou){try{st.ou();}catch(e){}}
+  if(USER&&USER.phone&&st.wrote>0)loadFB(function(db){if(!db)return;db.collection('liveLocations').doc(USER.phone).set({online:false,ts:Date.now(),order:st.orderId,role:'customer'},{merge:true}).catch(function(){});});
+  paintLivePill();
+  if(!silent)paintLiveShare();
+}
+function paintLiveShare(){
+  var el=document.getElementById('live-share-card');if(!el)return;
+  var st=window._custLive,rider=el.getAttribute('data-rider')||'the rider',oid=el.getAttribute('data-order')||'';
+  el.innerHTML='';
+  function line(t,c){var d=document.createElement('div');d.textContent=t;d.style.cssText='font-size:12px;color:'+c+';margin-bottom:8px;line-height:1.45';el.appendChild(d);}
+  function btn(id,t,cls,fn){var b=document.createElement('button');b.id=id;b.type='button';b.className='btn '+cls;b.textContent=t;b.onclick=fn;el.appendChild(b);}
+  var head=document.createElement('div');head.style.cssText='font-size:13px;font-weight:800;color:#10b981;margin-bottom:6px';head.textContent='\uD83D\uDCE1 Live location';el.appendChild(head);
+  if(st&&st.lat!==null){
+    line('Sharing live with '+rider+' \u00b7 updated '+_liveAgo(st.last)+' \u00b7 accuracy \u00b1'+Math.round(st.acc||0)+'m','#4ade80');
+    if(window._liveShareErr)line(window._liveShareErr,'#f59e0b');
+    btn('ls-stop','Stop sharing','bo',function(){stopCustLive();});
+  }else if(st){
+    line('Finding your position...','rgba(255,255,255,.7)');
+    if(window._liveShareErr)line(window._liveShareErr,'#f59e0b');
+    btn('ls-stop','Cancel','bo',function(){stopCustLive();});
+  }else{
+    if(window._liveShareErr)line(window._liveShareErr,'#f59e0b');
+    else line('Let '+rider+' see where you are while they come to you, like WhatsApp live location. It stops by itself when the order is delivered.','rgba(255,255,255,.5)');
+    btn('ls-start','Share my live location','bg',function(){
+      var r=startCustLive({id:oid,rider_name:rider});
+      window._liveShareErr=r.ok?'':liveMsg(r.why);
+      paintLiveShare();
+    });
+  }
+}
+function _wireLiveShare(o){
+  var ended=!o||o.status==='delivered'||o.status==='rejected'||o.status==='cancelled';
+  if(ended){if(window._custLive&&o&&window._custLive.orderId===o.id)stopCustLive(true);return;}
+  if(!document.getElementById('live-share-card'))return;
+  paintLiveShare();
+  if(window._lsTimer)clearInterval(window._lsTimer);
+  window._lsTimer=setInterval(function(){
+    if(!document.getElementById('live-share-card')){clearInterval(window._lsTimer);window._lsTimer=null;return;}
+    paintLiveShare();
+  },5000);
+}
+
+// ── RIDER: where is the customer? pinned spot + live position + one-tap navigation in Google Maps ──
+function navUrl(lat,lng){return 'https://www.google.com/maps/dir/?api=1&destination='+lat+','+lng+'&travelmode=driving';}
+function _rcStop(){
+  if(window._rcUnsub){try{window._rcUnsub();}catch(e){}window._rcUnsub=null;}
+  if(window._rcMap){try{window._rcMap.destroy();}catch(e){}window._rcMap=null;}
+  if(window._rcTimer){clearInterval(window._rcTimer);window._rcTimer=null;}
+}
+function _riderCustCard(){
+  var b=document.getElementById('rbody');
+  var old=document.getElementById('rc-card');if(old&&old.parentNode)old.parentNode.removeChild(old);
+  _rcStop();
+  if(!b||!RACT)return;
+  var a=RACT,pLat=a.delivery_lat,pLng=a.delivery_lng,hasP=isCoord(pLat)&&isCoord(pLng);
+  var card=document.createElement('div');card.id='rc-card';
+  card.style.cssText='margin:12px 0;padding:12px;border-radius:14px;background:#111116;border:1.5px solid rgba(139,92,246,.35)';
+  card.innerHTML='<div style="font-size:13px;font-weight:800;color:#a78bfa;margin-bottom:8px">&#x1F4CD; Customer location</div>'
+    +'<div id="rc-map" style="position:relative;height:200px;border-radius:10px;overflow:hidden;background:#1a1a22"></div>'
+    +'<div id="rc-info" style="font-size:12px;margin:8px 0;color:rgba(255,255,255,.6)"></div>'
+    +'<a id="rc-nav" target="_blank" rel="noopener" style="display:block;text-align:center;padding:11px;border-radius:10px;font-weight:800;font-size:14px;text-decoration:none"></a>';
+  b.appendChild(card);
+  var info=document.getElementById('rc-info'),nav=document.getElementById('rc-nav'),tm=null,live=null;
+  try{tm=createTrackMap(document.getElementById('rc-map'),hasP?pLat:CHEMELIL_LAT,hasP?pLng:CHEMELIL_LNG,!hasP);}catch(e){console.error(e);}
+  window._rcMap=tm;
+  function paint(){
+    var t=live||(hasP?{lat:pLat,lng:pLng}:null);
+    if(live){info.style.color='#4ade80';info.textContent='\uD83D\uDCF1 Customer is sharing their live location \u00b7 '+_liveAgo(live.ts);}
+    else if(hasP){info.style.color='rgba(255,255,255,.6)';info.textContent='Customer pinned this spot (not sharing live location).';}
+    else{info.style.color='#f59e0b';info.textContent='The customer has not pinned a spot. Ask them to pin it or share their live location.';}
+    if(t){nav.href=navUrl(t.lat,t.lng);nav.style.background='#10b981';nav.style.color='#fff';nav.style.pointerEvents='auto';nav.innerHTML='&#x1F9ED; Navigate in Google Maps';}
+    else{nav.removeAttribute('href');nav.style.background='#2a2a33';nav.style.color='rgba(255,255,255,.4)';nav.style.pointerEvents='none';nav.textContent='No location to navigate to yet';}
+    if(tm){
+      var pts=[];
+      if(hasP)pts.push([pLat,pLng]);
+      if(live){tm.map.marker('live',live.lat,live.lng,'&#x1F4F1;');pts.push([live.lat,live.lng]);}else tm.map.removeMarker('live');
+      if(RON&&isCoord(window._custLat)&&isCoord(window._custLng)){tm.map.marker('me',window._custLat,window._custLng,'&#x1F6F5;');pts.push([window._custLat,window._custLng]);}
+      if(pts.length>1)tm.map.fit(pts,40);else if(pts.length===1)tm.map.setView(pts[0][0],pts[0][1],17);
+    }
+  }
+  loadFB(function(db){
+    if(!db||window._rcMap!==tm||!a.customer_phone)return;
+    window._rcUnsub=db.collection('liveLocations').doc(a.customer_phone).onSnapshot(function(s){
+      var d=s.exists?s.data():null;
+      live=(d&&d.online&&isCoord(d.lat)&&isCoord(d.lng)&&Date.now()-(d.ts||0)<180000)?{lat:d.lat,lng:d.lng,ts:d.ts}:null;
+      paint();
+    });
+  });
+  window._rcTimer=setInterval(function(){
+    if(!document.getElementById('rc-card')){_rcStop();return;}
+    if(live&&Date.now()-live.ts>180000)live=null;
+    paint();
+  },5000);
+  paint();
+}
+function renderRBody(){renderRBody0();try{_riderCustCard();}catch(e){console.error(e);}}
+
+function copyText(t,cb){
+  function fallback(){
+    try{var ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);ta.focus();ta.select();var okc=document.execCommand('copy');document.body.removeChild(ta);if(cb)cb(!!okc);}catch(er){if(cb)cb(false);}
+  }
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){if(cb)cb(true);},fallback);return;}}catch(er){}
+  fallback();
+}
+function chromeLink(){return location.origin+'/Tumana/tumana.html';}
+function copyChromeLink(cb){copyText(chromeLink(),cb);}
+var PS_CSS='#pinscreen{position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:#08080c;color:#fff;display:flex;flex-direction:column;font-family:inherit}'
+  +'#pinscreen button{font-family:inherit}'
+  +'#pinscreen .ps-hd{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#000;border-bottom:1px solid #26262e}'
+  +'#pinscreen .ps-x{border:none;background:none;color:#fff;font-size:22px;padding:4px 8px;cursor:pointer;border-radius:8px}'
+  +'#pinscreen .ps-hdt{flex:1;min-width:0}'
+  +'#pinscreen .ps-ti{font-size:15px;font-weight:800;color:#fff}'
+  +'#pinscreen .ps-su{font-size:11px;color:#a8a8b3}'
+  +'#pinscreen .ps-i{width:30px;height:30px;border:none;border-radius:50%;background:#2a2a33;color:#fff;font-size:14px;font-weight:800;cursor:pointer}'
+  +'#pinscreen .ps-diag{display:none;position:absolute;left:8px;right:8px;top:58px;z-index:1400;margin:0;padding:10px;background:#000;border:1px solid #444;border-radius:10px;color:#9fe8c0;font:11px/1.45 monospace;white-space:pre-wrap;word-break:break-all;-webkit-user-select:text;user-select:text;max-height:65%;overflow:auto}'
+  +'#pinscreen .ps-wrap{position:relative;flex:1;min-height:180px;overflow:hidden}'
+  +'#pinscreen .ps-dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(0,0,0,.35);z-index:999;pointer-events:none}'
+  +'#pinscreen .ps-pin{position:absolute;left:50%;top:50%;margin:-45px 0 0 -17px;z-index:1000;pointer-events:none;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}'
+  +'#pinscreen .ps-zoom{position:absolute;right:10px;top:10px;z-index:1200;display:flex;flex-direction:column;gap:6px}'
+  +'#pinscreen .ps-zb{width:40px;height:40px;border:none;border-radius:8px;background:#fff;color:#111;font-size:22px;font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:pointer}'
+  +'#pinscreen .ps-scale{position:absolute;left:8px;bottom:22px;z-index:1050;pointer-events:none}'
+  +'#pinscreen .ps-scale-t{font:700 10px sans-serif;color:#222;text-shadow:0 0 3px #fff,0 0 3px #fff}'
+  +'#pinscreen .ps-scale-b{height:6px;border:2px solid #222;border-top:none;width:60px}'
+  +'#pinscreen .ps-attr{position:absolute;left:6px;bottom:4px;z-index:1050;pointer-events:none;font-size:9px;color:#333;background:rgba(255,255,255,.75);padding:0 4px;border-radius:3px}'
+  +'#pinscreen .ps-msg{display:none;position:absolute;left:12px;right:60px;top:12px;z-index:1300;background:rgba(0,0,0,.88);color:#fff;font-size:12px;line-height:1.4;padding:10px 12px;border-radius:10px}'
+  +'#pinscreen .ps-panel{background:#111116;border-top:1px solid #26262e;padding:10px 12px 14px;max-height:62%;overflow-y:auto}'
+  +'#pinscreen .ps-gps{width:100%;padding:11px;border-radius:8px;background:#16233b;border:1.5px solid #3b5a99;color:#60a5fa;font-size:14px;font-weight:800;cursor:pointer}'
+  +'#pinscreen .ps-linkbtn{width:100%;background:none;border:none;color:#9aa0aa;font-size:12px;padding:8px 0 2px;text-decoration:underline;cursor:pointer}'
+  +'#pinscreen .ps-linkrow{display:none;gap:6px;margin-top:4px}'
+  +'#pinscreen .ps-linkin{flex:1;min-width:0;background:#08080c;border:1.5px solid #3a3a45;border-radius:8px;padding:10px;font-size:13px;color:#fff}'
+  +'#pinscreen .ps-linkgo{border:none;border-radius:8px;padding:0 14px;background:#10b981;color:#fff;font-size:13px;font-weight:800;cursor:pointer}'
+  +'#pinscreen .ps-name{font-size:15px;font-weight:800;margin-top:8px;color:#fff}'
+  +'#pinscreen .ps-xy{font-size:11px;color:#8a8a96;margin-top:2px}'
+  +'#pinscreen .ps-lab{font-size:10px;font-weight:800;letter-spacing:1px;color:#7a7a86;margin-top:8px}'
+  +'#pinscreen .ps-near{display:flex;gap:6px;overflow-x:auto;margin:6px 0 2px;padding-bottom:2px}'
+  +'#pinscreen .ps-chip{flex:0 0 auto;padding:7px 11px;border-radius:16px;border:1px solid #1b6b52;background:#0f2a22;color:#34d399;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}'
+  +'#pinscreen .ps-abtn{display:block;margin-top:8px;padding:8px 14px;border:none;border-radius:8px;color:#fff;font-weight:800;cursor:pointer}'
+  +'#pinscreen .ps-abtn.g{background:#10b981}'
+  +'#pinscreen .ps-abtn.b{background:#3b82f6}'
+  +'#pinscreen .ps-arow{display:flex;gap:6px;margin-top:6px}'
+  +'#pinscreen .ps-alist{max-height:150px;overflow-y:auto;margin-top:8px}'
+  +'#pinscreen .ps-arow2{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #26262e}'
+  +'#pinscreen .ps-an{flex:1;min-width:0;font-size:13px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+  +'#pinscreen .ps-ab{border:none;border-radius:6px;padding:6px 8px;font-size:11px;font-weight:800;color:#fff;background:#3a3a45;cursor:pointer}'
+  +'#pinscreen .ps-ab.r{background:#b91c1c}';
+// Name a pinned spot from OpenStreetMap (road / village), remembered for next time. Calls cb('') if it cannot.
+function reverseName(lat,lng,cb){
+  var key=lat.toFixed(3)+','+lng.toFixed(3),cache={};
+  try{cache=JSON.parse(localStorage.getItem('tumana_rev')||'{}');}catch(e){}
+  if(cache[key]){cb(cache[key]);return;}
+  var done=false,tm=setTimeout(function(){if(!done){done=true;cb('');}},4500);
+  try{
+    fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&addressdetails=1&accept-language=en&lat='+lat+'&lon='+lng)
+      .then(function(r){return r.json();})
+      .then(function(j){
+        if(done)return;done=true;clearTimeout(tm);
+        var a=(j&&j.address)||{};
+        var road=a.road||a.neighbourhood||a.hamlet||'',area=a.village||a.suburb||a.town||a.hamlet||a.city_district||a.city||'';
+        var out=road?(area&&area!==road?road+', '+area:road):(area||a.county||'');
+        if(out){cache[key]=out;try{var ks=Object.keys(cache);if(ks.length>80)delete cache[ks[0]];localStorage.setItem('tumana_rev',JSON.stringify(cache));}catch(e){}}
+        cb(out);
+      }).catch(function(){if(!done){done=true;clearTimeout(tm);cb('');}});
+  }catch(e){if(!done){done=true;clearTimeout(tm);cb('');}}
+}
+function adminPlaces(){openPinScreen(function(){},null,null,'Put the pin on the real spot, then add or move a place',false,true);}
 function showProfile(){
   setTitle('ME','#10b981');setNav('customer','profile');
   var photoHtml=USER.profile_photo?'<img src="'+USER.profile_photo+'" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid #10b981">':'<div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#10b981,#059669);display:flex;align-items:center;justify-content:center;font-size:32px">&#x1F464;</div>';
@@ -2112,6 +2768,52 @@ function showProfile(){
   });
   document.getElementById('prof-logout').addEventListener('click',function(){if(confirm('Logout?'))logout();});
 }
+// Shop opened from a Search result (the old code called showShop, which does not exist)
+function openShopFromSearch(sh){
+  if(!sh)return;
+  CS=sh;
+  if(sh.shop_type==='service'&&typeof showServiceShopDetail==='function')showServiceShopDetail(sh);
+  else showShopDetail(sh.id,sh.name);
+}
+// Shrink a chosen photo to fit maxW x maxH and hand back a small JPEG data URL (cb gets '' if the file is not a usable picture)
+function compressImage(file,maxW,maxH,quality,cb){
+  var done=false;
+  function fin(d){if(done)return;done=true;cb(d);}
+  try{
+    var rd=new FileReader();
+    rd.onerror=function(){toast('Could not read that photo');fin('');};
+    rd.onload=function(e){
+      var img=new Image();
+      img.onerror=function(){toast('That file is not a picture');fin('');};
+      img.onload=function(){
+        var s=Math.min(1,maxW/img.width,maxH/img.height),w=Math.max(1,Math.round(img.width*s)),h=Math.max(1,Math.round(img.height*s));
+        var cv=document.createElement('canvas');cv.width=w;cv.height=h;
+        var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.drawImage(img,0,0,w,h);
+        fin(cv.toDataURL('image/jpeg',quality));
+      };
+      img.src=e.target.result;
+    };
+    rd.readAsDataURL(file);
+  }catch(err){toast('Photo error');fin('');}
+}
+// Calls a Cloud Function of this Firebase project. Never throws: cb gets {ok:false,error} when the server cannot be reached.
+function callFn(name,data,cb){
+  var done=false;
+  function fin(r){if(done)return;done=true;try{if(cb)cb(r);}catch(e){console.error(e);}}
+  var tm=setTimeout(function(){fin({ok:false,error:'Server did not answer'});},12000);
+  try{
+    fetch('https://us-central1-chawkpro1.cloudfunctions.net/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:data})})
+      .then(function(r){return r.json().then(function(j){return{status:r.status,j:j};});})
+      .then(function(x){
+        clearTimeout(tm);var j=x.j||{};
+        if(j.error){fin({ok:false,error:j.error.message||j.error.status||'Server error'});return;}
+        var res=j.result!==undefined?j.result:j;
+        fin(res&&typeof res==='object'?(res.ok===undefined&&x.status<300?Object.assign({ok:true},res):res):{ok:x.status<300});
+      })
+      .catch(function(){clearTimeout(tm);fin({ok:false,error:'No connection to the server'});});
+  }catch(e){clearTimeout(tm);fin({ok:false,error:'Could not call the server'});}
+}
+
 function showSearch(){
   navPush(showSearch);setTitle('SEARCH','#10b981');setNav('customer','search');
   pg().innerHTML='<div style="padding:14px 18px 100px"><div style="font-size:19px;font-weight:800;margin-bottom:14px">Search Items</div><div style="display:flex;gap:8px;margin-bottom:14px"><input id="srch-inp" type="text" placeholder="e.g. eggs, milk, bread..." style="flex:1;background:#1a1a22;border:1.5px solid rgba(16,185,129,.3);border-radius:10px;padding:12px;font-size:15px;color:#fff;font-family:inherit;outline:none"><button id="srch-btn" class="btn bg" style="padding:12px 16px;font-size:15px">Search</button></div><div id="srch-results"></div></div>';
@@ -2134,7 +2836,7 @@ function showSearch(){
         var h='<div style="font-size:12px;color:rgba(255,255,255,.4);margin-bottom:10px">'+found.length+' result'+(found.length>1?'s':'')+' found</div>';
         found.forEach(function(f,i){h+='<div class="card" style="margin-bottom:10px;cursor:pointer" id="sr'+i+'"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:15px;font-weight:800">'+(f.sh.icon||'&#x1F4E6;')+' '+f.p.name+'</div><div style="font-size:12px;color:rgba(255,255,255,.4);margin-top:2px">'+(f.sh.name||f.sh.id)+'</div></div><div style="font-size:16px;font-weight:800;color:#10b981">KSh '+f.p.price+'</div></div></div>';});
               res.innerHTML=h;
-              found.forEach(function(f,i){var el=document.getElementById('sr'+i);if(el)el.addEventListener('click',function(){showShop(f.sh);});});
+              found.forEach(function(f,i){var el=document.getElementById('sr'+i);if(el)el.addEventListener('click',function(){openShopFromSearch(f.sh);});});
             }
           }).catch(function(){pending--;});
         });
@@ -2187,7 +2889,7 @@ function showPickup(){
     +'</div>'
     +'<span style="font-size:13px;color:#10b981;font-weight:800">Select ›</span>'
     +'</div>'
-    +'<button id="pfr-pin" type="button" style="width:100%;margin:-6px 0 14px;padding:9px;background:rgba(16,185,129,.08);border:1px dashed rgba(16,185,129,.4);border-radius:10px;color:#10b981;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit">&#x1F4CD; Pin exact spot on map</button>'
+    +'<button id="pfr-pin" type="button" style="width:100%;margin:-6px 0 14px;padding:9px;background:rgba(16,185,129,.08);border:1px dashed rgba(16,185,129,.4);border-radius:10px;color:#10b981;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit">&#x1F4CD; Pin on map (WhatsApp style)</button>'
     +'<input id="pfr" type="hidden">'
 
     // ── DROP OFF TO ──────────────────────────────────────────────────
@@ -2200,7 +2902,7 @@ function showPickup(){
     +'</div>'
     +'<span style="font-size:13px;color:#ef4444;font-weight:800">Select ›</span>'
     +'</div>'
-    +'<button id="pto-pin" type="button" style="width:100%;margin:-6px 0 14px;padding:9px;background:rgba(16,185,129,.08);border:1px dashed rgba(16,185,129,.4);border-radius:10px;color:#10b981;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit">&#x1F4CD; Pin exact spot on map</button>'
+    +'<button id="pto-pin" type="button" style="width:100%;margin:-6px 0 14px;padding:9px;background:rgba(16,185,129,.08);border:1px dashed rgba(16,185,129,.4);border-radius:10px;color:#10b981;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit">&#x1F4CD; Pin on map (WhatsApp style)</button>'
     +'<input id="pto" type="hidden">'
 
     // ── FARE DISPLAY ─────────────────────────────────────────────────
@@ -2350,16 +3052,17 @@ function _shopPinCard(){
   card.style.cssText='margin:12px 18px 0;padding:12px 14px;border-radius:12px;display:flex;align-items:center;gap:10px;cursor:pointer;'+(pinned?'background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.25)':'background:rgba(245,158,11,.1);border:1.5px solid rgba(245,158,11,.5)');
   card.innerHTML='<span style="font-size:22px">&#x1F4CD;</span><div style="flex:1"><div style="font-size:13px;font-weight:800;color:'+col+'">'+(pinned?'Shop location pinned':'Pin your shop location')+'</div><div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:2px">'+(pinned?'Delivery fees are measured from here. Tap to move it.':'Needed so delivery fees use the real road distance from your shop.')+'</div></div><span style="font-size:12px;font-weight:800;color:'+col+'">'+(pinned?'Change':'Pin now')+' &#x203A;</span>';
   card.addEventListener('click',function(){
-    _openLeafletPicker(function(lat,lng,name){
+    openPinScreen(function(lat,lng,name){
       var dd=window._shopDoc||(window._shopDoc={});dd.lat=lat;dd.lng=lng;
       try{var k='_doc_shops_'+USER.phone,o=JSON.parse(localStorage.getItem(k)||'null');if(o){o.lat=lat;o.lng=lng;localStorage.setItem(k,JSON.stringify(o));}}catch(e){}
       var data={lat:lat,lng:lng,pin_name:name,pinned_at:Date.now()};
+      queueSync({type:'set',col:'shops',id:USER.phone,data:data});toast('Shop location saved');
       loadFB(function(db){
-        if(!db){queueSync({type:'set',col:'shops',id:USER.phone,data:data});toast('Saved - will sync when online');return;}
-        db.collection('shops').doc(USER.phone).set(data,{merge:true}).then(function(){toast('Shop location saved');}).catch(function(){toast('Could not save - try again');});
+        if(!db)return;
+        db.collection('shops').doc(USER.phone).set(data,{merge:true}).catch(function(){toast('Saved on this phone - will sync when online');});
       });
       _shopPinCard();
-    },pinned?d.lat:null,pinned?d.lng:null,'Tap the map exactly where your shop is');
+    },pinned?d.lat:null,pinned?d.lng:null,'Drag the map so the pin sits exactly on your shop');
   });
   host.insertBefore(card,host.firstChild);
 }
@@ -2990,6 +3693,7 @@ function showAddProd(){
     var file=this.files[0];if(!file)return;
     preview.innerHTML='<div style="padding:20px;text-align:center;color:rgba(255,255,255,.4)">Compressing...</div>';
     compressImage(file,600,450,0.65,function(data){
+      if(!data){preview.innerHTML='<div style="padding:20px;text-align:center;color:rgba(255,255,255,.4)">Tap to choose a photo</div>';return;}
       photoData=data;
       preview.innerHTML='<img src="'+data+'" style="width:100%;height:100%;object-fit:cover;border-radius:9px">';
     });
@@ -3169,6 +3873,7 @@ function showSSet(){
         var file=this.files[0];if(!file)return;
         iconBtn.textContent='Compressing...';iconBtn.disabled=true;
         compressImage(file,300,300,0.75,function(data){
+          if(!data){iconBtn.textContent='Upload Photo';iconBtn.disabled=false;return;}
           var prev=document.getElementById('shop-icon-preview');
           if(prev)prev.innerHTML='<img src="'+data+'" style="width:72px;height:72px;border-radius:10px;object-fit:cover">';
           loadFB(function(db){
@@ -3250,7 +3955,7 @@ var _liveLocInterval=null;
 function startLiveLocation(){
   stopLiveLocation();
   if(!navigator.geolocation)return;
-  var _lastLat=null,_lastLng=null,_lastWrite=0;
+  var _lastLat=null,_lastLng=null,_lastWrite=0,_lastProfileWrite=0;
   // Haversine distance in metres between two GPS points
   function _gpsMetres(la1,ln1,la2,ln2){
     var R=6371000,dLat=(la2-la1)*Math.PI/180,dLng=(ln2-ln1)*Math.PI/180;
@@ -3351,7 +4056,7 @@ function startAL(){
     renderRBody();
   });
 }
-function renderRBody(){
+function renderRBody0(){
   var b=document.getElementById('rbody');if(!b)return;
   var h='';
   if(RACT){
@@ -4164,7 +4869,7 @@ function showPinResets(){
           if(!confirm('Approve PIN reset for '+nm+'?'))return;
           callFn('approvePinReset',{target_phone:ph,admin_phone:USER.phone},function(r){
             if(r&&r.ok){toast('Reset approved — user notified');showPinResets();}
-            else{toast('Error: '+(r&&r.error)||'Try again');}
+            else{toast('Error: '+((r&&r.error)||'Try again'));}
           });
         });
       });
@@ -4185,6 +4890,7 @@ function showASet(){
   pg().innerHTML='<div style="padding:14px 18px 100px">'
     +'<div style="font-size:19px;font-weight:800;margin-bottom:14px">Admin Settings</div>'
     +'<button class="btn bg" style="margin-bottom:8px;width:100%" onclick="showPlatformConfig()">&#x2699; Platform Config</button>'
+    +'<button class="btn bg" style="margin-bottom:8px;width:100%;background:#0d9488" onclick="adminPlaces()">&#x1F4CD; Manage places on the map</button>'
     +'<button class="btn bp" style="margin-bottom:8px;width:100%" onclick="showAccessControl()">&#x1F510; Access Control</button>'
     +'<button class="btn ba" style="margin-bottom:8px;width:100%" onclick="showAdminUsers()">&#x1F464; All Users</button>'
     +'<button id="adm-logout" class="btn br" style="width:100%">&#x1F6AA; Logout</button>'
@@ -4509,6 +5215,11 @@ var _exitConfirmed=false;
 window.history.pushState(null,'',window.location.href);
 window.addEventListener('popstate',function(){
   if(_exitConfirmed)return;
+  // 0. The map screen sits on top of everything: back closes it (diagnostics panel first), never the app
+  if(window._pinBack&&window._pinBack()){
+    window.history.pushState({navDepth:NAV_HIST.length},'',' ');
+    return;
+  }
   // 1. Close any open sheet first
   var ov=document.getElementById('ov');
   if(ov&&ov.classList.contains('show')){
@@ -4527,7 +5238,7 @@ window.addEventListener('popstate',function(){
 });
 
 function showExitConfirm(){
-  showSheet('<div class="hd"></div>'
+  showSh('<div class="hd"></div>'
     +'<div style="text-align:center;padding:8px 0 4px">'
     +'<div style="font-size:38px;margin-bottom:10px">&#x1F6AA;</div>'
     +'<div style="font-size:17px;font-weight:800;margin-bottom:6px">Exit Tumana?</div>'
@@ -4618,7 +5329,7 @@ function boot(){
 
   
   var _own={app:'TUMANA',owner:'David Kwach',year:2026,project:'chawkpro1',region:'Chemelil,Kenya'};
-  console.log('%cTUMANA v99 | Built by '+_own.owner+' | '+_own.region+' | 2026','color:#10b981;font-weight:bold;font-size:14px');
+  console.log('%cTUMANA v105 | Built by '+_own.owner+' | '+_own.region+' | 2026','color:#10b981;font-weight:bold;font-size:14px');
   try{
     var s=localStorage.getItem('tumana_user')||localStorage.getItem('tu');
     if(s){var p=JSON.parse(s);if(p&&p.role&&p.phone&&['customer','rider','shop','admin'].indexOf(p.role)>=0){if(!p.name)p.name=p.phone;USER=p;}}
@@ -4641,6 +5352,7 @@ function boot(){
   loadFB(function(){});
   document.getElementById('loading').style.display='none';
   document.getElementById('app').style.display='flex';
+  setTimeout(function(){try{toast('Tumana '+APP_VER);}catch(x){}},900);
   try{
     if(window.location.search.indexOf('admin')>=0||window.location.hash==='#admin'){
       AR={id:'admin',col:'#8b5cf6',ic:'&#x2699;',lbl:'Admin'};AM='login';renderAuth();
