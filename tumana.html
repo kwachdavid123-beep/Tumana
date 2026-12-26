@@ -187,7 +187,7 @@ img{content-visibility:auto;}
   <div id="nav" style="display:none;flex-shrink:0;background:#000;border-top:1px solid rgba(255,255,255,.08)"></div>
 </div>
 
-<div id="toast"></div><div id="ver" style="position:fixed;left:6px;bottom:3px;z-index:5;font-size:9px;color:rgba(128,128,128,.7);pointer-events:none">v102</div>
+<div id="toast"></div><div id="ver" style="position:fixed;left:6px;bottom:3px;z-index:5;font-size:9px;color:rgba(128,128,128,.7);pointer-events:none">v106</div>
 <div id="ov" class="ov"><div id="sh" class="sh"></div></div>
 
 <script>setTimeout(function(){var e=document.getElementById('boot-err');var a=document.getElementById('app');if(e&&(!a||a.style.display==='none')){e.style.display='block';e.innerHTML='<div style="font-size:13px;color:#6b7280;line-height:1.7">Slow connection.<br>Please wait or check your data.</div>';}},8000);</script>
@@ -561,6 +561,7 @@ function loadFB(cb){
   }
 }
 function startApp(){
+  try{loadPlaceCfg();}catch(e){}
   if(!USER)return showRole();
   applyTheme();loadFeeConfig();
   // Load cached GPS
@@ -690,6 +691,7 @@ function showRole(){
   });
 }
 function renderAuth(){
+  try{loadSecurityCfg();}catch(e){}
   var isS=AR.id==='shop',isA=AR.id==='admin',isL=AM==='login';
   var btnC=isS?'ba':isA?'bp':'bg';
   var sub=isA?'Authorised numbers only':isS?'Manage your local business':'Order, track and earn';
@@ -858,7 +860,7 @@ function renderAuth(){
       var userData={role:AR.id,name:name,phone:normP,pin:pin,pin_hash:pinHash,created_at:Date.now()};
       var regBtn=document.getElementById('ab');if(regBtn){regBtn.disabled=true;regBtn.textContent='Creating...';}
       function regFail(msg){toast(msg);if(regBtn){regBtn.disabled=false;regBtn.innerHTML='Create Account &#x2192;';}}
-      loadFB(function(db){
+      function createAccount(){loadFB(function(db){
         if(!db){regFail('No internet - cannot register');return;}
         var saves=[db.collection('tumana_users').doc(docId2).set(userData,{merge:true})];
         if(AR.id==='rider'){
@@ -873,7 +875,15 @@ function renderAuth(){
           saves.push(db.collection('shops').doc(normP).set({name:shopName,category:'General',location:'Chemelil',icon:shopType==='service'?'&#x2702;':'&#x1F3EA;',shop_type:shopType,owner_phone:normP,owner_name:name,delivery_enabled:false,verified:false,verify_notified:false,subscription_paid:false,mpesa_till:normP,created_at:Date.now()},{merge:true}));
         }
         Promise.all(saves).then(function(){USER=userData;su();toast('Welcome '+name+'!');startApp();}).catch(function(){regFail('Registration failed - check internet connection');});
-      });
+      });}
+      if(window._OTP_REQUIRED){
+        var _ab=document.getElementById('ab');if(_ab)_ab.textContent='Verifying phone...';
+        otpVerifyFlow(normP,function(okv,vt){
+          if(!okv){regFail('Phone not verified - account not created');return;}
+          userData.phone_verified=true;userData.verified_at=Date.now();userData.otp_vtoken=vt||'';
+          createAccount();
+        });
+      }else{createAccount();}
     }
   });
 }
@@ -1202,7 +1212,7 @@ function showCart(){
             };
           }
         }
-      },'Select Delivery Location',window._deliveryLat,window._deliveryLng);
+      },'Select Delivery Location',fieldStart('del-addr',window._deliveryLat),fieldStart('del-addr',window._deliveryLng));
     });
     if(delAddrEl)delAddrEl.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();delGeoSearch();}});
 
@@ -1223,7 +1233,7 @@ function showCart(){
       var _hasShop=isCoord(shopLat)&&isCoord(shopLng),_hasCust=isCoord(window._custLat)&&isCoord(window._custLng);
       window._feeSrc='approx';
       if(_hasCust){
-        var _oLat=_hasShop?shopLat:-0.0236,_oLng=_hasShop?shopLng:35.0182;
+        var _oLat=_hasShop?shopLat:CHEMELIL_LAT,_oLng=_hasShop?shopLng:CHEMELIL_LNG;
         var _rk=roadKmCached(_oLat,_oLng,window._custLat,window._custLng);
         if(_rk!=null){km=Math.max(0.2,_rk);window._feeSrc='road';}
         else{
@@ -1529,32 +1539,45 @@ function showPinResetRequest(phone,role,displayName){
 }
 
 
-// Chemelil default center
-var CHEMELIL_LAT=-0.0915,CHEMELIL_LNG=35.0224;
-
-// Chemelil area hardcoded locations (no internet needed)
+// Map start and the places people can pick. The old built-in list was never checked on the ground (it put "Chemelil"
+// about 10 km too far west), so only two towns that are known to be right stay here. The admin adds the real places from
+// the map screen (Admin > Settings > Manage places) and every phone picks them up. Chemelil Town is the owner's own reading.
+var CHEMELIL_LAT=-0.08767,CHEMELIL_LNG=35.12598; // Chemelil town centre (0°5'16"S 35°7'34"E), given by the owner from Google Maps
 var CHEMELIL_PLACES=[
-  {name:'Chemelil Market',lat:-0.0925,lng:35.0210},
-  {name:'Chemelil Sugar Factory',lat:-0.0856,lng:35.0289},
-  {name:'Chemelil Town Centre',lat:-0.0915,lng:35.0224},
-  {name:'Chemelil Health Centre',lat:-0.0902,lng:35.0198},
-  {name:'Chemelil Primary School',lat:-0.0931,lng:35.0215},
-  {name:'Chemelil Secondary School',lat:-0.0888,lng:35.0231},
-  {name:'Kachakwama',lat:-0.1020,lng:35.0150},
-  {name:'Kandolo',lat:-0.1054,lng:35.0098},
-  {name:'Miwani',lat:-0.0750,lng:35.0310},
-  {name:'Fort Ternan',lat:-0.1282,lng:35.1045},
-  {name:'Kibos',lat:-0.0412,lng:34.9823},
-  {name:'Muhoroni',lat:-0.1561,lng:35.1921},
-  {name:'Awasi',lat:-0.0820,lng:34.9710},
-  {name:'Chemelil Bridge',lat:-0.0944,lng:35.0235},
-  {name:'Sugar Belt Road',lat:-0.0900,lng:35.0260},
-  {name:'Chemelil Police Post',lat:-0.0919,lng:35.0208},
-  {name:'Chemelil Bus Stage',lat:-0.0920,lng:35.0218},
-  {name:'Chemelil Catholic Church',lat:-0.0930,lng:35.0200},
-  {name:'Nyakach',lat:-0.1200,lng:34.9800},
-  {name:'Kisumu CBD',lat:-0.1020,lng:34.7617},
+  {name:'Chemelil Town',lat:-0.08767,lng:35.12598},
+  {name:'Muhoroni',lat:-0.1534,lng:35.1992},
+  {name:'Kisumu CBD',lat:-0.0917,lng:34.7680}
 ];
+function applyPlaceCfg(cfg){
+  if(!cfg||typeof cfg!=='object')return;
+  if(Array.isArray(cfg.list)){
+    CHEMELIL_PLACES.length=0;
+    cfg.list.forEach(function(p){if(p&&p.name&&isCoord(p.lat)&&isCoord(p.lng))CHEMELIL_PLACES.push({name:String(p.name).slice(0,60),lat:p.lat,lng:p.lng});});
+  }
+  if(cfg.center&&isCoord(cfg.center.lat)&&isCoord(cfg.center.lng)){CHEMELIL_LAT=cfg.center.lat;CHEMELIL_LNG=cfg.center.lng;}
+}
+function loadPlaceCfg(){
+  loadFB(function(db){
+    if(!db)return;
+    db.collection('platform_config').doc('places').get().then(function(s){
+      if(!s.exists)return;
+      var d=s.data();
+      try{localStorage.setItem('tumana_places_cfg',JSON.stringify(d));}catch(e){}
+      applyPlaceCfg(d);
+    }).catch(function(){});
+  });
+}
+function savePlaceCfg(cb){
+  var cfg={list:CHEMELIL_PLACES.map(function(p){return{name:p.name,lat:p.lat,lng:p.lng};}),center:{lat:CHEMELIL_LAT,lng:CHEMELIL_LNG},by:(USER&&USER.phone)||'',ts:Date.now()};
+  try{localStorage.setItem('tumana_places_cfg',JSON.stringify(cfg));}catch(e){}
+  function later(){queueSync({type:'set',col:'platform_config',id:'places',data:cfg});if(cb)cb(false);}
+  loadFB(function(db){
+    if(!db){later();return;}
+    db.collection('platform_config').doc('places').set(cfg).then(function(){if(cb)cb(true);}).catch(later);
+  });
+}
+try{applyPlaceCfg(JSON.parse(localStorage.getItem('tumana_places_cfg')||'null'));}catch(e){}
+
 function searchLocalPlaces(query){
   var q=query.toLowerCase().trim();
   // Search pre-loaded + community locs
@@ -1811,31 +1834,10 @@ function showLocationPicker(onConfirm,title,defLat,defLng){
   // GPS button
   var gpsBt=document.getElementById('loc-gps-btn');
   if(gpsBt)gpsBt.addEventListener('click',function(){
-    var btn=this;
-    btn.textContent='Getting...';
-    btn.disabled=true;
-    var _st={textContent:'',style:{color:''}};
-    getGPSRobust(function(lat,lng,acc){
-      var places=CHEMELIL_PLACES.concat(getMyLocations().filter(function(l){return l.lat&&l.lng;}));
-      var best=null,bestD=99999;
-      places.forEach(function(p){
-        if(!p.lat||!p.lng)return;
-        var d=Math.sqrt(Math.pow(p.lat-lat,2)+Math.pow(p.lng-lng,2));
-        if(d<bestD){bestD=d;best=p;}
-      });
-      var place=acc>150&&best&&bestD<0.005
-        ?{name:best.name,lat:best.lat,lng:best.lng}
-        :{name:'My Location ('+Math.round(acc)+'m)',lat:lat,lng:lng};
-      selectPlace(place);
-      var si2=document.getElementById('loc-search');if(si2)si2.value=place.name;
-      toast('GPS OK '+Math.round(acc)+'m'+(acc>150&&best?' near '+best.name:''));
-      btn.textContent='OK '+Math.round(acc)+'m';btn.style.color='#10b981';btn.disabled=false;
-      setTimeout(function(){btn.textContent='GPS';btn.style.color='';},5000);
-    },function(msg){
-      btn.textContent='GPS failed';btn.style.color='#ef4444';btn.disabled=false;
-      toast('GPS blocked - pin your spot on the map');setTimeout(function(){var _mb=document.getElementById('loc-map-btn');if(_mb)_mb.click();},700);
-      setTimeout(function(){btn.textContent='GPS';btn.style.color='';},4000);
-    },_st);
+    // GPS lives on the map screen: it shows progress, follows you live and says why when it cannot
+    var gLat=(_selected&&isCoord(_selected.lat))?_selected.lat:defLat,gLng=(_selected&&isCoord(_selected.lng))?_selected.lng:defLng;
+    hideSh();
+    setTimeout(function(){openPinScreen(onConfirm,gLat,gLng,null,true);},250);
   })
 
   var mapBt=document.getElementById('loc-map-btn');
@@ -1882,7 +1884,7 @@ function nearestPlace(lat,lng,list){
 }
 function pinLabel(lat,lng,list){
   var n=nearestPlace(lat,lng,list);
-  if(!n||n.m>3000)return 'Pinned location';
+  if(!n||n.m>1500)return 'Pinned spot '+lat.toFixed(4)+', '+lng.toFixed(4);
   if(n.m<=120)return n.p.name;
   return 'Near '+n.p.name+' ('+fmtDist(n.m)+')';
 }
@@ -1916,7 +1918,7 @@ function roadKm(a,b,c,d,cb){ // cb(km,'road') for real roads, cb(km,'approx') = 
     .catch(function(){clearTimeout(tm);if(!late)cb(approx,'approx');});
 }
 
-var APP_VER='v102';
+var APP_VER='v106';
 
 // Pull a latitude/longitude out of text a customer pastes: WhatsApp / Google Maps / OpenStreetMap links, geo: links, or plain "lat, lng".
 function parseLatLng(t){
@@ -1970,8 +1972,8 @@ function gpsMessage(r){
   var alt=' You can also drag the map, pick a nearby place, or paste a WhatsApp location.';
   if(r.why==='unsupported')return 'This app cannot read the phone location.'+alt;
   if(r.why==='denied')return 'Location is blocked for this app (permission: '+r.perm+'). Check Phone Settings > Apps > this app > Permissions > Location. If it is already allowed, this app cannot pass location through: open Tumana in Chrome (menu > Install app) for GPS.'+alt;
-  if(r.why==='timeout')return 'No GPS signal yet. Go near a window or outside and tap again.'+alt;
-  return 'The phone could not find its position. Turn ON Location (GPS) in the quick settings and tap again.'+alt;
+  if(r.why==='timeout')return 'No GPS signal yet. Go outside or near a window and tap again - the first fix can take a minute.'+alt;
+  return 'The phone could not find its position. If Location is already ON, GPS needs a clear view of the sky and can take a minute. If it still fails, this app cannot reach your phone GPS: open Tumana in Chrome (menu > Install app).'+alt;
 }
 
 // Small map: tiles from OpenStreetMap, falling back to other tile servers; drag, pinch, double-tap, wheel.
@@ -2218,38 +2220,47 @@ function createTrackMap(host,cLat,cLng,noHome){
 }
 
 // WhatsApp-style pin screen: the pin stays in the middle, you drag the map under it.
-function openPinScreen(onConfirm,lat,lng,what){
+function openPinScreen(onConfirm,lat,lng,what,autoGps,admin){
+  admin=!!admin&&!!USER&&USER.role==='admin';
   var has=isCoord(lat)&&isCoord(lng);
-  var c0=has?{lat:lat,lng:lng}:{lat:CHEMELIL_LAT,lng:CHEMELIL_LNG};
-  var list=CHEMELIL_PLACES.concat(getMyLocations().filter(function(l){return isCoord(l.lat)&&isCoord(l.lng);}));
-  try{getCommunityLocs().forEach(function(l){if(l&&l.name&&isCoord(l.lat)&&isCoord(l.lng))list.push({name:l.name,lat:l.lat,lng:l.lng});});}catch(e){}
+  var mine=null; // the map always opens on Chemelil (the admin-set start) unless this field already has a spot chosen
+  var c0=has?{lat:lat,lng:lng}:(mine?{lat:mine.lat,lng:mine.lng}:{lat:CHEMELIL_LAT,lng:CHEMELIL_LNG});
+  function buildList(){
+    var l=CHEMELIL_PLACES.slice();
+    if(!admin){
+      try{getMyLocations().forEach(function(x){if(isCoord(x.lat)&&isCoord(x.lng))l.push({name:x.name,lat:x.lat,lng:x.lng});});}catch(e){}
+      try{getCommunityLocs().forEach(function(x){if(x&&x.name&&isCoord(x.lat)&&isCoord(x.lng))l.push({name:x.name,lat:x.lat,lng:x.lng});});}catch(e){}
+    }
+    return l;
+  }
+  var list=buildList();
   var old=document.getElementById('pinscreen');if(old&&old.parentNode)old.parentNode.removeChild(old);
+  if(!document.getElementById('ps-css')){var stl=document.createElement('style');stl.id='ps-css';stl.textContent=PS_CSS;document.head.appendChild(stl);}
   var el=document.createElement('div');el.id='pinscreen';
-  el.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:#08080c;color:#fff;display:flex;flex-direction:column;font-family:inherit';
-  var BTN='border:none;border-radius:8px;font-family:inherit;cursor:pointer;';
-  var ZB=BTN+'width:40px;height:40px;background:#fff;color:#111;font-size:22px;font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.4)';
+  var ADMIN_HTML='<div id="ps-admin"><div class="ps-lab">ADMIN - PLACES EVERYONE SEES</div>'
+    +'<div class="ps-arow"><input id="pa-name" type="text" class="ps-linkin" placeholder="Name of the place at the pin"><button id="pa-add" type="button" class="ps-linkgo">Add here</button></div>'
+    +'<button id="pa-center" type="button" class="ps-abtn b">Set map start here</button>'
+    +'<div id="pa-list" class="ps-alist"></div></div>';
   el.innerHTML=''
-    +'<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:#000;border-bottom:1px solid rgba(255,255,255,.1)">'
-    +'<button id="ps-x" type="button" style="'+BTN+'background:none;color:#fff;font-size:22px;padding:4px 8px">&#x2715;</button>'
-    +'<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:800">Pin location</div><div id="ps-sub" style="font-size:11px;color:rgba(255,255,255,.55)"></div></div>'
-    +'<button id="ps-info" type="button" style="'+BTN+'width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:14px;font-weight:800">i</button></div>'
-    +'<pre id="ps-diag" style="display:none;position:absolute;left:8px;right:8px;top:58px;z-index:1400;margin:0;padding:10px;background:rgba(0,0,0,.93);border:1px solid rgba(255,255,255,.25);border-radius:10px;color:#9fe8c0;font:11px/1.45 monospace;white-space:pre-wrap;word-break:break-all;-webkit-user-select:text;user-select:text;max-height:65%;overflow:auto"></pre>'
-    +'<div id="ps-wrap" style="position:relative;flex:1;min-height:180px;overflow:hidden">'
-    +'<div style="position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(0,0,0,.35);z-index:999;pointer-events:none"></div>'
-    +'<div id="ps-pin" style="position:absolute;left:50%;top:50%;margin:-45px 0 0 -17px;z-index:1000;pointer-events:none;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))"><svg width="34" height="46" viewBox="0 0 34 46" style="display:block"><path d="M17 45C17 45 2 28.5 2 16.5a15 15 0 0 1 30 0C32 28.5 17 45 17 45z" fill="#ef4444" stroke="#fff" stroke-width="2"/><circle cx="17" cy="16.5" r="5.5" fill="#fff"/></svg></div>'
-    +'<div style="position:absolute;right:10px;top:10px;z-index:1200;display:flex;flex-direction:column;gap:6px"><button id="ps-zi" type="button" style="'+ZB+'">+</button><button id="ps-zo" type="button" style="'+ZB+'">&#x2212;</button></div>'
-    +'<div id="ps-scale" style="position:absolute;left:8px;bottom:22px;z-index:1050;pointer-events:none"><div id="ps-scale-t" style="font:700 10px sans-serif;color:#222;text-shadow:0 0 3px #fff,0 0 3px #fff">100 m</div><div id="ps-scale-b" style="height:6px;border:2px solid #222;border-top:none;width:60px"></div></div>'
-    +'<div id="ps-attr" style="position:absolute;left:6px;bottom:4px;z-index:1050;pointer-events:none;font-size:9px;color:#333;background:rgba(255,255,255,.7);padding:0 4px;border-radius:3px">&copy; OpenStreetMap contributors</div>'
-    +'<div id="ps-msg" style="display:none;position:absolute;left:12px;right:60px;top:12px;z-index:1300;background:rgba(0,0,0,.85);color:#fff;font-size:12px;line-height:1.4;padding:10px 12px;border-radius:10px"></div>'
+    +'<div class="ps-hd"><button id="ps-x" type="button" class="ps-x">&#x2715;</button><div class="ps-hdt"><div class="ps-ti">'+(admin?'Manage places':'Pin location')+'</div><div id="ps-sub" class="ps-su"></div></div><button id="ps-info" type="button" class="ps-i">i</button></div>'
+    +'<pre id="ps-diag" class="ps-diag"></pre>'
+    +'<div id="ps-wrap" class="ps-wrap">'
+    +'<div class="ps-dot"></div>'
+    +'<div id="ps-pin" class="ps-pin"><svg width="34" height="46" viewBox="0 0 34 46" style="display:block"><path d="M17 45C17 45 2 28.5 2 16.5a15 15 0 0 1 30 0C32 28.5 17 45 17 45z" fill="#ef4444" stroke="#fff" stroke-width="2"/><circle cx="17" cy="16.5" r="5.5" fill="#fff"/></svg></div>'
+    +'<div class="ps-zoom"><button id="ps-zi" type="button" class="ps-zb">+</button><button id="ps-zo" type="button" class="ps-zb">&#x2212;</button></div>'
+    +'<div id="ps-scale" class="ps-scale"><div id="ps-scale-t" class="ps-scale-t">100 m</div><div id="ps-scale-b" class="ps-scale-b"></div></div>'
+    +'<div id="ps-attr" class="ps-attr">&copy; OpenStreetMap contributors</div>'
+    +'<div id="ps-msg" class="ps-msg"></div>'
     +'</div>'
-    +'<div style="background:#111116;border-top:1px solid rgba(255,255,255,.1);padding:10px 12px 14px">'
-    +'<button id="ps-gps" type="button" style="'+BTN+'width:100%;padding:11px;background:rgba(59,130,246,.12);border:1.5px solid rgba(59,130,246,.4);color:#60a5fa;font-size:14px;font-weight:800">&#x1F4E1; Use my current location</button>'
-    +'<button id="ps-link" type="button" style="'+BTN+'width:100%;background:none;color:rgba(255,255,255,.55);font-size:12px;padding:8px 0 2px;text-decoration:underline">&#x1F4CE; Paste a WhatsApp / Google Maps location</button>'
-    +'<div id="ps-linkrow" style="display:none;gap:6px;margin-top:4px"><input id="ps-linkin" type="text" placeholder="Paste the link or coordinates" style="flex:1;min-width:0;background:#08080c;border:1.5px solid rgba(255,255,255,.2);border-radius:8px;padding:10px;font-size:13px;color:#fff;font-family:inherit"><button id="ps-linkgo" type="button" style="'+BTN+'padding:0 14px;background:#10b981;color:#fff;font-size:13px;font-weight:800">Use</button></div>'
-    +'<div id="ps-name" style="font-size:15px;font-weight:800;margin-top:8px">Move the map to place the pin</div>'
-    +'<div id="ps-xy" style="font-size:11px;color:rgba(255,255,255,.45);margin-top:2px"></div>'
-    +'<div style="font-size:10px;font-weight:800;letter-spacing:1px;color:rgba(255,255,255,.35);margin-top:8px">NEARBY PLACES</div>'
-    +'<div id="ps-near" style="display:flex;gap:6px;overflow-x:auto;margin:6px 0 2px;padding-bottom:2px"></div>'
+    +'<div class="ps-panel">'
+    +'<button id="ps-gps" type="button" class="ps-gps">&#x1F4E1; Use my current location</button>'
+    +'<button id="ps-link" type="button" class="ps-linkbtn">&#x1F4CE; Paste a WhatsApp / Google Maps location</button>'
+    +'<div id="ps-linkrow" class="ps-linkrow"><input id="ps-linkin" type="text" placeholder="Paste the link or coordinates" class="ps-linkin"><button id="ps-linkgo" type="button" class="ps-linkgo">Use</button></div>'
+    +'<div id="ps-name" class="ps-name">Move the map to place the pin</div>'
+    +'<div id="ps-xy" class="ps-xy"></div>'
+    +'<div class="ps-lab">NEARBY PLACES</div>'
+    +'<div id="ps-near" class="ps-near"></div>'
+    +(admin?ADMIN_HTML:'')
     +'<button id="ps-ok" type="button" class="btn bg" style="margin-top:8px;opacity:.5" disabled>Confirm location</button></div>';
   document.body.appendChild(el);
   function g(id){return document.getElementById(id);}
@@ -2265,17 +2276,22 @@ function openPinScreen(onConfirm,lat,lng,what){
       btn.addEventListener('touchend',function(ev){if(ev.cancelable)ev.preventDefault();},{passive:false});
     }
   }
-  var map=null,cur=null,touched=false,gpsInfo='',nk='';
-  function note(t,retry,kind){
+  var map=null,cur=null,touched=false,gpsInfo='',nk='',revT=null;
+  function note(t,retry,kind,action){
     var m=g('ps-msg');if(!m)return;
     m.innerHTML='';nk=kind||'';
     if(!t){m.style.display='none';return;}
     var s=document.createElement('div');s.textContent=t;m.appendChild(s);
     if(retry){
       var b=document.createElement('button');b.type='button';b.id='ps-retry';b.textContent='Retry map';
-      b.style.cssText='margin-top:8px;padding:7px 14px;border:none;border-radius:8px;background:#10b981;color:#fff;font-weight:800;font-family:inherit;cursor:pointer';
+      b.className='ps-abtn g';
       b.onclick=function(){note('');if(map)map.retry();};
       m.appendChild(b);
+    }
+    if(action){
+      var ab=document.createElement('button');ab.type='button';ab.id='ps-chrome';ab.textContent=action.label;
+      ab.className='ps-abtn b';
+      ab.onclick=action.fn;m.appendChild(ab);
     }
     m.style.display='block';
   }
@@ -2284,11 +2300,11 @@ function openPinScreen(onConfirm,lat,lng,what){
     g('ps-name').textContent=cur.name;
     g('ps-xy').textContent=cur.lat.toFixed(5)+', '+cur.lng.toFixed(5);
     var ok=g('ps-ok');ok.disabled=false;ok.style.opacity='1';
-    var near=list.map(function(p){return{p:p,m:haversineKm(cur.lat,cur.lng,p.lat,p.lng)*1000};}).sort(function(a,b){return a.m-b.m;}).slice(0,6);
+    var near=list.map(function(p){return{p:p,m:haversineKm(cur.lat,cur.lng,p.lat,p.lng)*1000};}).filter(function(n){return n.m<=5000;}).sort(function(a,b){return a.m-b.m;}).slice(0,6);
     var box=g('ps-near');box.innerHTML='';
+    if(!near.length){var hint=document.createElement('div');hint.className='ps-xy';hint.textContent='No saved places within 5 km. Your pin is exact - you can confirm it.';box.appendChild(hint);return;}
     near.forEach(function(n){
-      var b=document.createElement('button');b.type='button';
-      b.style.cssText='flex:0 0 auto;padding:7px 11px;border-radius:16px;border:1px solid rgba(16,185,129,.35);background:rgba(16,185,129,.08);color:#10b981;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap';
+      var b=document.createElement('button');b.type='button';b.className='ps-chip';
       b.textContent=n.p.name+' \u00b7 '+fmtDist(n.m);
       b.onclick=function(){
         if(map)map.setView(n.p.lat,n.p.lng,Math.max(map.zoom(),17));
@@ -2310,6 +2326,10 @@ function openPinScreen(onConfirm,lat,lng,what){
     cur={lat:c.lat,lng:c.lng,name:pinLabel(c.lat,c.lng,list)};
     paintSel();scale();
     if(nk==='tiles'&&map.stats().loaded>0)note('');
+    if(!admin&&cur.name.indexOf('Pinned spot')===0){ // no known place here: ask OpenStreetMap for the road / village name
+      clearTimeout(revT);var c2=cur;
+      revT=setTimeout(function(){reverseName(c2.lat,c2.lng,function(n){if(n&&cur===c2&&g('ps-name')){c2.name=n;paintSel();}});},700);
+    }
   }
   function diagText(){
     var s=map?map.stats():null,L=[];
@@ -2323,10 +2343,10 @@ function openPinScreen(onConfirm,lat,lng,what){
     L.push('GPS: '+(gpsInfo||'not tried yet'));
     return L.join('\n');
   }
-  function close(){stopLive();try{if(map)map.destroy();}catch(e){}map=null;window._pinMap=null;if(el.parentNode)el.parentNode.removeChild(el);}
+  function close(){stopLive();window._pinBack=null;try{if(map)map.destroy();}catch(e){}map=null;window._pinMap=null;if(el.parentNode)el.parentNode.removeChild(el);}
   g('ps-sub').textContent=what||'Drag the map so the pin sits on your exact spot';
   try{
-    map=createTileMap(g('ps-wrap'),{lat:c0.lat,lng:c0.lng,zoom:has?17:15,minZoom:12,maxZoom:18});
+    map=createTileMap(g('ps-wrap'),{lat:c0.lat,lng:c0.lng,zoom:has?17:16,minZoom:12,maxZoom:18});
     window._pinMap=map;
     map.marks(list);
     map.on('start',function(){touched=true;if(live&&following){following=false;setGpsBtn();}});
@@ -2340,71 +2360,106 @@ function openPinScreen(onConfirm,lat,lng,what){
     cur={lat:c0.lat,lng:c0.lng,name:pinLabel(c0.lat,c0.lng,list)};paintSel();
   }
   setTimeout(function(){if(map&&g('ps-wrap')&&map.stats().loaded===0&&!map.stats().down&&!nk)note('Map pictures are slow or missing. You can still pick a nearby place or paste a WhatsApp location.',false,'tiles');},8000);
-  // If the phone already allowed location for this app, centre on it quietly (never asks, never shows an error)
-  if(!has){
-    try{
-      if(navigator.permissions&&navigator.permissions.query&&navigator.geolocation){
-        navigator.permissions.query({name:'geolocation'}).then(function(r){
-          if(r.state==='granted'&&!touched){
-            navigator.geolocation.getCurrentPosition(function(p){
-              if(!touched&&map){map.gps(p.coords.latitude,p.coords.longitude,p.coords.accuracy);map.setView(p.coords.latitude,p.coords.longitude,p.coords.accuracy<=80?18:17);}
-            },function(){},{enableHighAccuracy:false,timeout:4000,maximumAge:600000});
-          }
-        },function(){});
-      }
-    }catch(e){}
-  }
   tap(g('ps-zi'),function(){if(map)map.zoomBy(1);});
   tap(g('ps-zo'),function(){if(map)map.zoomBy(-1);});
   tap(g('ps-x'),close);
   tap(g('ps-info'),function(){var d=g('ps-diag');if(d.style.display==='block'){d.style.display='none';return;}d.textContent=diagText();d.style.display='block';});
-  var live=null,following=false;
+  var live=null,following=false,gpsPerm='unknown',gpsLog=[],lastCode=0;
+  try{if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(function(r){gpsPerm=r.state;},function(){});}catch(x){}
+  function gpsLogAdd(t){gpsLog.push(t);gpsInfo=gpsLog.join(' ; ');}
   function setGpsBtn(){
     var b=g('ps-gps');if(!b)return;
     b.disabled=false;
-    if(live&&live.lost){b.innerHTML='&#x1F50D; Searching for GPS signal... - tap to stop';b.style.color='#fbbf24';}
+    if(live&&live.waiting){b.innerHTML='&#x1F4E1; Finding GPS signal... - tap to cancel';b.style.color='#fbbf24';}
+    else if(live&&live.lost){b.innerHTML='&#x1F50D; Searching for GPS signal... - tap to stop';b.style.color='#fbbf24';}
     else if(live){var ac=live.acc!=null?' \u00b1'+Math.round(live.acc)+'m':'';b.innerHTML=following?'&#x1F7E2; Live'+ac+' - tap to stop':'&#x1F4CD; Live'+ac+' - tap to re-centre';b.style.color=following?'#4ade80':'#60a5fa';}
-    else{b.innerHTML='&#x1F4E1; Use my current location';b.style.color='';}
+    else{b.innerHTML='&#x1F4E1; Use my current location';b.style.color='#60a5fa';}
   }
   function stopLive(){
-    if(live){try{navigator.geolocation.clearWatch(live.id);}catch(x){}clearTimeout(live.timer);}
+    if(live){try{navigator.geolocation.clearWatch(live.id);}catch(x){}clearTimeout(live.timer);clearTimeout(live.give);}
     live=null;following=false;setGpsBtn();
   }
-  function startLive(first){ // keep following the phone as the GPS improves, like WhatsApp; stops when you drag, or after 3 minutes
-    if(!navigator.geolocation||live)return;
-    live={id:null,lat:first.lat,lng:first.lng,acc:first.acc,timer:null};following=true;
+  function gpsFail(why){ // final failure: say why, and offer the way around it
+    gpsLogAdd('gave up: '+why);stopLive();
+    note(gpsMessage({why:why,perm:gpsPerm}),false,'gps',{label:'\uD83D\uDCCB Copy link to open Tumana in Chrome',fn:function(){
+      copyChromeLink(function(okc){note(okc?'Link copied. Open Chrome, paste it in the address bar, then tap the menu (three dots) > Install app.':'Open Chrome and type: '+chromeLink().replace('https://',''),false,'gps');});
+    }});
+  }
+  function startLive(){ // like WhatsApp: wait for the first GPS fix (can take up to a minute outside), then keep following until you drag or stop
+    if(live)return;
+    if(!navigator.geolocation){gpsFail('unsupported');return;}
+    note('');gpsLog.length=0;lastCode=0;
+    var t0=Date.now();
+    live={id:null,lat:null,lng:null,acc:null,timer:null,give:null,waiting:true,lost:false,firstFix:false};following=true;
+    gpsLogAdd('permission='+gpsPerm);
     try{
       live.id=navigator.geolocation.watchPosition(function(p){
         if(!live)return;
-        var la=p.coords.latitude,ln=p.coords.longitude,ac=p.coords.accuracy;
-        live.lat=la;live.lng=ln;live.acc=ac;live.lost=false;if(nk==='gps')note('');
-        if(map){map.gps(la,ln,ac);if(following)map.setView(la,ln,null);}
+        var la=p.coords.latitude,ln=p.coords.longitude,ac=p.coords.accuracy,first=!live.firstFix;
+        live.lat=la;live.lng=ln;live.acc=ac;live.lost=false;live.waiting=false;
+        if(first){live.firstFix=true;clearTimeout(live.give);gpsLogAdd('first fix after '+(Date.now()-t0)+'ms +-'+Math.round(ac)+'m');}
+        if(nk==='gps')note('');
+        if(map){map.gps(la,ln,ac);if(following)map.setView(la,ln,first?(ac<=80?18:17):null);}
         else{cur={lat:la,lng:ln,name:'My Location (\u00b1'+Math.round(ac)+'m)'};paintSel();}
         setGpsBtn();
       },function(er){
-        var cd=(er&&er.code)||0;
-        if(cd===1){stopLive();note(gpsMessage({why:'denied',perm:'?'}),false,'gps');return;}
-        if(live){live.lost=true;setGpsBtn();}
-        note('GPS signal lost for a moment - still trying. Move near a window or outside.',false,'gps');
-      },{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
-    }catch(x){live=null;following=false;return;}
+        var cd=(er&&er.code)||0;lastCode=cd;gpsLogAdd('error code '+cd+' after '+(Date.now()-t0)+'ms');
+        if(cd===1){gpsFail('denied');return;}
+        if(!live)return;
+        if(live.firstFix){live.lost=true;setGpsBtn();note('GPS signal lost for a moment - still trying. Move near a window or outside.',false,'gps');}
+        else note('Still looking for your GPS signal. Go outside or near a window - the first fix can take up to a minute.',false,'gps');
+      },{enableHighAccuracy:true,maximumAge:5000,timeout:60000});
+    }catch(x){live=null;following=false;gpsFail('unavailable');return;}
+    live.give=setTimeout(function(){if(live&&!live.firstFix)gpsFail(lastCode===3?'timeout':'unavailable');},window._gpsGiveUp||75000);
     live.timer=setTimeout(function(){stopLive();note('Live location stopped after 3 minutes to save battery. Tap the blue button to start again.',false,'gps');},180000);
     setGpsBtn();
   }
+  window._pinBack=function(){ // phone back button: close the diagnostics panel, then the paste row, then the map screen
+    var d=g('ps-diag');if(d&&d.style.display==='block'){d.style.display='none';return true;}
+    var r=g('ps-linkrow');if(r&&r.style.display==='flex'){r.style.display='none';return true;}
+    if(!document.getElementById('pinscreen'))return false;
+    close();return true;
+  };
   tap(g('ps-gps'),function(){
-    var b=this;
     if(live&&following){stopLive();return;}
-    if(live&&!following){following=true;if(map&&live.lat!=null)map.setView(live.lat,live.lng,null);setGpsBtn();return;}
-    b.disabled=true;b.textContent='Finding you...';note('');
-    probeGPS(function(r){
-      gpsInfo='permission='+r.perm+' | '+r.log.join(' ; ');
-      if(r.ok){
-        if(map){map.gps(r.lat,r.lng,r.acc);map.setView(r.lat,r.lng,r.acc<=80?18:17);}
-        else{cur={lat:r.lat,lng:r.lng,name:'My Location (\u00b1'+Math.round(r.acc)+'m)'};paintSel();}
-        setGpsBtn();startLive({lat:r.lat,lng:r.lng,acc:r.acc});
-      }else{setGpsBtn();note(gpsMessage(r),false,'gps');}
-    });
+    if(live&&!live.waiting&&!following){following=true;if(map&&live.lat!=null)map.setView(live.lat,live.lng,null);setGpsBtn();return;}
+    startLive();
   });
+  if(autoGps)startLive();
+  function adminPaint(){
+    var box=g('pa-list');if(!box)return;box.innerHTML='';
+    CHEMELIL_PLACES.forEach(function(p){
+      var row=document.createElement('div');row.className='ps-arow2';
+      var n=document.createElement('div');n.className='ps-an';n.textContent=p.name;row.appendChild(n);
+      function mk(t,cls,fn){var x=document.createElement('button');x.type='button';x.className='ps-ab '+cls;x.textContent=t;x.onclick=fn;row.appendChild(x);return x;}
+      mk('Go','',function(){if(map)map.setView(p.lat,p.lng,17);});
+      mk('Move here','',function(){if(!cur)return;p.lat=cur.lat;p.lng=cur.lng;adminSave('Moved '+p.name);});
+      var armed=false;
+      mk('Delete','r',function(){
+        var me=this;
+        if(!armed){armed=true;me.textContent='Sure?';setTimeout(function(){armed=false;me.textContent='Delete';},3000);return;}
+        CHEMELIL_PLACES.splice(CHEMELIL_PLACES.indexOf(p),1);adminSave('Deleted '+p.name);
+      });
+      box.appendChild(row);
+    });
+    if(!CHEMELIL_PLACES.length){var e2=document.createElement('div');e2.className='ps-xy';e2.textContent='No places yet. Put the pin on a real spot, type its name, tap Add here.';box.appendChild(e2);}
+  }
+  function adminSave(msg){
+    list=buildList();if(map)map.marks(list);paintSel();adminPaint();
+    savePlaceCfg(function(sent){note(msg+(sent?' - saved for everyone.':' - saved on this phone, will upload when online.'),false,'admin');});
+  }
+  if(admin){
+    tap(g('pa-add'),function(){
+      var nm=(g('pa-name').value||'').trim().slice(0,60);
+      if(nm.length<2){note('Type the name of the place first.',false,'admin');return;}
+      if(!cur)return;
+      var ex=CHEMELIL_PLACES.filter(function(p){return p.name.toLowerCase()===nm.toLowerCase();})[0];
+      if(ex){ex.lat=cur.lat;ex.lng=cur.lng;}else CHEMELIL_PLACES.push({name:nm,lat:cur.lat,lng:cur.lng});
+      g('pa-name').value='';adminSave((ex?'Moved ':'Added ')+nm);
+    });
+    tap(g('pa-center'),function(){if(!cur)return;CHEMELIL_LAT=cur.lat;CHEMELIL_LNG=cur.lng;adminSave('Map start set here');});
+    g('ps-ok').style.display='none';adminPaint();
+  }
   tap(g('ps-link'),function(){var r=g('ps-linkrow');var open=r.style.display==='flex';r.style.display=open?'none':'flex';if(!open)g('ps-linkin').focus();});
   tap(g('ps-linkgo'),function(){
     var txt=g('ps-linkin').value,p=parseLatLng(txt);
@@ -2591,6 +2646,161 @@ function _riderCustCard(){
 }
 function renderRBody(){renderRBody0();try{_riderCustCard();}catch(e){console.error(e);}}
 
+function copyText(t,cb){
+  function fallback(){
+    try{var ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);ta.focus();ta.select();var okc=document.execCommand('copy');document.body.removeChild(ta);if(cb)cb(!!okc);}catch(er){if(cb)cb(false);}
+  }
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){if(cb)cb(true);},fallback);return;}}catch(er){}
+  fallback();
+}
+function chromeLink(){return location.origin+'/Tumana/tumana.html';}
+function copyChromeLink(cb){copyText(chromeLink(),cb);}
+var PS_CSS='#pinscreen{position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:#08080c;color:#fff;display:flex;flex-direction:column;font-family:inherit}'
+  +'#pinscreen button{font-family:inherit}'
+  +'#pinscreen .ps-hd{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#000;border-bottom:1px solid #26262e}'
+  +'#pinscreen .ps-x{border:none;background:none;color:#fff;font-size:22px;padding:4px 8px;cursor:pointer;border-radius:8px}'
+  +'#pinscreen .ps-hdt{flex:1;min-width:0}'
+  +'#pinscreen .ps-ti{font-size:15px;font-weight:800;color:#fff}'
+  +'#pinscreen .ps-su{font-size:11px;color:#a8a8b3}'
+  +'#pinscreen .ps-i{width:30px;height:30px;border:none;border-radius:50%;background:#2a2a33;color:#fff;font-size:14px;font-weight:800;cursor:pointer}'
+  +'#pinscreen .ps-diag{display:none;position:absolute;left:8px;right:8px;top:58px;z-index:1400;margin:0;padding:10px;background:#000;border:1px solid #444;border-radius:10px;color:#9fe8c0;font:11px/1.45 monospace;white-space:pre-wrap;word-break:break-all;-webkit-user-select:text;user-select:text;max-height:65%;overflow:auto}'
+  +'#pinscreen .ps-wrap{position:relative;flex:1;min-height:180px;overflow:hidden}'
+  +'#pinscreen .ps-dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(0,0,0,.35);z-index:999;pointer-events:none}'
+  +'#pinscreen .ps-pin{position:absolute;left:50%;top:50%;margin:-45px 0 0 -17px;z-index:1000;pointer-events:none;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}'
+  +'#pinscreen .ps-zoom{position:absolute;right:10px;top:10px;z-index:1200;display:flex;flex-direction:column;gap:6px}'
+  +'#pinscreen .ps-zb{width:40px;height:40px;border:none;border-radius:8px;background:#fff;color:#111;font-size:22px;font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:pointer}'
+  +'#pinscreen .ps-scale{position:absolute;left:8px;bottom:22px;z-index:1050;pointer-events:none}'
+  +'#pinscreen .ps-scale-t{font:700 10px sans-serif;color:#222;text-shadow:0 0 3px #fff,0 0 3px #fff}'
+  +'#pinscreen .ps-scale-b{height:6px;border:2px solid #222;border-top:none;width:60px}'
+  +'#pinscreen .ps-attr{position:absolute;left:6px;bottom:4px;z-index:1050;pointer-events:none;font-size:9px;color:#333;background:rgba(255,255,255,.75);padding:0 4px;border-radius:3px}'
+  +'#pinscreen .ps-msg{display:none;position:absolute;left:12px;right:60px;top:12px;z-index:1300;background:rgba(0,0,0,.88);color:#fff;font-size:12px;line-height:1.4;padding:10px 12px;border-radius:10px}'
+  +'#pinscreen .ps-panel{background:#111116;border-top:1px solid #26262e;padding:10px 12px 14px;max-height:62%;overflow-y:auto}'
+  +'#pinscreen .ps-gps{width:100%;padding:11px;border-radius:8px;background:#16233b;border:1.5px solid #3b5a99;color:#60a5fa;font-size:14px;font-weight:800;cursor:pointer}'
+  +'#pinscreen .ps-linkbtn{width:100%;background:none;border:none;color:#9aa0aa;font-size:12px;padding:8px 0 2px;text-decoration:underline;cursor:pointer}'
+  +'#pinscreen .ps-linkrow{display:none;gap:6px;margin-top:4px}'
+  +'#pinscreen .ps-linkin{flex:1;min-width:0;background:#08080c;border:1.5px solid #3a3a45;border-radius:8px;padding:10px;font-size:13px;color:#fff}'
+  +'#pinscreen .ps-linkgo{border:none;border-radius:8px;padding:0 14px;background:#10b981;color:#fff;font-size:13px;font-weight:800;cursor:pointer}'
+  +'#pinscreen .ps-name{font-size:15px;font-weight:800;margin-top:8px;color:#fff}'
+  +'#pinscreen .ps-xy{font-size:11px;color:#8a8a96;margin-top:2px}'
+  +'#pinscreen .ps-lab{font-size:10px;font-weight:800;letter-spacing:1px;color:#7a7a86;margin-top:8px}'
+  +'#pinscreen .ps-near{display:flex;gap:6px;overflow-x:auto;margin:6px 0 2px;padding-bottom:2px}'
+  +'#pinscreen .ps-chip{flex:0 0 auto;padding:7px 11px;border-radius:16px;border:1px solid #1b6b52;background:#0f2a22;color:#34d399;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}'
+  +'#pinscreen .ps-abtn{display:block;margin-top:8px;padding:8px 14px;border:none;border-radius:8px;color:#fff;font-weight:800;cursor:pointer}'
+  +'#pinscreen .ps-abtn.g{background:#10b981}'
+  +'#pinscreen .ps-abtn.b{background:#3b82f6}'
+  +'#pinscreen .ps-arow{display:flex;gap:6px;margin-top:6px}'
+  +'#pinscreen .ps-alist{max-height:150px;overflow-y:auto;margin-top:8px}'
+  +'#pinscreen .ps-arow2{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #26262e}'
+  +'#pinscreen .ps-an{flex:1;min-width:0;font-size:13px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+  +'#pinscreen .ps-ab{border:none;border-radius:6px;padding:6px 8px;font-size:11px;font-weight:800;color:#fff;background:#3a3a45;cursor:pointer}'
+  +'#pinscreen .ps-ab.r{background:#b91c1c}';
+// Name a pinned spot from OpenStreetMap (road / village), remembered for next time. Calls cb('') if it cannot.
+function reverseName(lat,lng,cb){
+  var key=lat.toFixed(3)+','+lng.toFixed(3),cache={};
+  try{cache=JSON.parse(localStorage.getItem('tumana_rev')||'{}');}catch(e){}
+  if(cache[key]){cb(cache[key]);return;}
+  var done=false,tm=setTimeout(function(){if(!done){done=true;cb('');}},4500);
+  try{
+    fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&addressdetails=1&accept-language=en&lat='+lat+'&lon='+lng)
+      .then(function(r){return r.json();})
+      .then(function(j){
+        if(done)return;done=true;clearTimeout(tm);
+        var a=(j&&j.address)||{};
+        var road=a.road||a.neighbourhood||a.hamlet||'',area=a.village||a.suburb||a.town||a.hamlet||a.city_district||a.city||'';
+        var out=road?(area&&area!==road?road+', '+area:road):(area||a.county||'');
+        if(out){cache[key]=out;try{var ks=Object.keys(cache);if(ks.length>80)delete cache[ks[0]];localStorage.setItem('tumana_rev',JSON.stringify(cache));}catch(e){}}
+        cb(out);
+      }).catch(function(){if(!done){done=true;clearTimeout(tm);cb('');}});
+  }catch(e){if(!done){done=true;clearTimeout(tm);cb('');}}
+}
+function adminPlaces(){openPinScreen(function(){},null,null,'Put the pin on the real spot, then add or move a place',false,true);}
+// A start point is only used when that form field really shows a chosen place (not left over from an old order)
+function fieldStart(inputId,v){var el=document.getElementById(inputId);return(el&&el.value&&isCoord(v))?v:null;}
+
+// ── Phone verification (OTP) at registration. Off until the admin switches it on (Admin > Settings > Phone verification). ──
+window._OTP_REQUIRED=false;
+try{var _sec=JSON.parse(localStorage.getItem('tumana_sec_cfg')||'null');window._OTP_REQUIRED=!!(_sec&&_sec.otp_required===true);}catch(e){}
+function loadSecurityCfg(){
+  loadFB(function(db){
+    if(!db)return;
+    db.collection('platform_config').doc('security').get().then(function(s){
+      if(!s.exists)return;
+      var on=(s.data()||{}).otp_required===true;
+      window._OTP_REQUIRED=on;
+      try{localStorage.setItem('tumana_sec_cfg',JSON.stringify({otp_required:on}));}catch(e){}
+    }).catch(function(){});
+  });
+}
+function otpVerifyFlow(phone,cb){ // cb(true, proofToken) when the person typed the right code; cb(false) if they gave up
+  var finished=false,sends=0,coolT=null,watchT=null,masked=String(phone).slice(0,4)+' *** '+String(phone).slice(-3);
+  function g(id){return document.getElementById(id);}
+  function end(ok,vt){if(finished)return;finished=true;clearInterval(coolT);clearInterval(watchT);if(g('otp-in'))hideSh();cb(ok,vt);}
+  showSh('<div class="hd"></div>'
+    +'<div style="font-size:17px;font-weight:800;margin-bottom:4px">Verify your phone</div>'
+    +'<div id="otp-info" style="font-size:13px;color:rgba(255,255,255,.55);margin-bottom:12px;line-height:1.45">Sending a 6-digit code to '+masked+'...</div>'
+    +'<input id="otp-in" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="------" style="width:100%;background:#1a1a22;border:1.5px solid rgba(255,255,255,.1);border-radius:10px;padding:12px;font-size:24px;letter-spacing:8px;text-align:center;color:#fff;font-family:inherit;outline:none;margin-bottom:10px">'
+    +'<div id="otp-err" style="font-size:12px;color:#f59e0b;min-height:16px;margin-bottom:8px"></div>'
+    +'<button id="otp-ok" class="btn bg" disabled style="opacity:.5">Verify and create account</button>'
+    +'<button id="otp-resend" class="btn bo" disabled style="margin-top:8px">Resend code</button>'
+    +'<button id="otp-cancel" class="btn bo" style="margin-top:8px">Cancel</button>');
+  function cool(n){
+    clearInterval(coolT);var rs=g('otp-resend');if(!rs)return;
+    if(sends>=3){rs.disabled=true;rs.textContent='No more codes - cancel and try later';return;}
+    rs.disabled=true;rs.textContent='Resend in '+n+'s';
+    coolT=setInterval(function(){n--;var r2=g('otp-resend');if(!r2){clearInterval(coolT);return;}if(n<=0){clearInterval(coolT);r2.disabled=false;r2.textContent='Resend code';}else r2.textContent='Resend in '+n+'s';},1000);
+  }
+  function send(){
+    sends++;var info=g('otp-info'),er=g('otp-err');if(er)er.textContent='';
+    if(info)info.textContent='Sending a 6-digit code to '+masked+'...';
+    callFn('sendOtp',{phone:phone},function(r){
+      if(!g('otp-in'))return;
+      if(r&&r.ok){g('otp-info').textContent='We sent a 6-digit code to '+masked+'. It works for 5 minutes.';cool(60);}
+      else{g('otp-info').textContent='The code was not sent.';g('otp-err').textContent=(r&&r.error)||'Could not reach the verification service. Check your connection and try again.';cool(15);}
+    });
+  }
+  g('otp-in').oninput=function(){this.value=this.value.replace(/\D/g,'').slice(0,6);var b=g('otp-ok');var ready=this.value.length===6;b.disabled=!ready;b.style.opacity=ready?'1':'.5';};
+  g('otp-ok').onclick=function(){
+    var code=g('otp-in').value,b=this;b.disabled=true;b.style.opacity='.5';g('otp-err').textContent='';
+    callFn('verifyOtp',{phone:phone,code:code},function(r){
+      if(!g('otp-in'))return;
+      if(r&&r.ok){end(true,r.vtoken||'');return;}
+      g('otp-err').textContent=((r&&r.error)||'Could not check the code. Try again.')+((r&&r.left!=null)?' '+r.left+' tries left.':'');
+      var ok2=g('otp-ok');if(ok2&&g('otp-in').value.length===6){ok2.disabled=false;ok2.style.opacity='1';}
+    });
+  };
+  g('otp-resend').onclick=send;
+  g('otp-cancel').onclick=function(){end(false);};
+  watchT=setInterval(function(){var ov=g('ov');if(!g('otp-in')||(ov&&!ov.classList.contains('show')))end(false);},500); // sheet hidden (tap outside / back) or replaced = cancelled
+  send();
+}
+// Admin: send yourself a test code first, and only then can verification be switched on (a broken SMS service would stop all sign-ups)
+function adminOtp(){
+  var phone=USER&&USER.phone,tested=false;
+  function g(id){return document.getElementById(id);}
+  function say(t,col){var m=g('ao-msg');if(m){m.textContent=t;m.style.color=col||'#f59e0b';}}
+  function save(v){
+    loadFB(function(db){
+      if(!db){say('No internet - not saved.');return;}
+      db.collection('platform_config').doc('security').set({otp_required:v,by:phone,ts:Date.now()},{merge:true}).then(function(){
+        window._OTP_REQUIRED=v;try{localStorage.setItem('tumana_sec_cfg',JSON.stringify({otp_required:v}));}catch(e){}
+        hideSh();toast('Phone verification is now '+(v?'ON':'OFF'));
+      }).catch(function(){say('Could not save. Try again.');});
+    });
+  }
+  showSh('<div class="hd"></div>'
+    +'<div style="font-size:17px;font-weight:800;margin-bottom:6px">Phone verification (OTP)</div>'
+    +'<div style="font-size:13px;margin-bottom:10px;line-height:1.45;color:rgba(255,255,255,.6)">When ON, new people must type a code sent by SMS before their account is created. Turn it ON only after the test below works, otherwise nobody can register.</div>'
+    +'<div style="font-size:14px;font-weight:800;margin-bottom:8px;color:'+(window._OTP_REQUIRED?'#10b981':'#f59e0b')+'">Now: '+(window._OTP_REQUIRED?'ON':'OFF')+'</div>'
+    +'<div id="ao-msg" style="font-size:12px;min-height:16px;margin-bottom:8px;color:#f59e0b"></div>'
+    +'<button id="ao-send" class="btn bo">Send a test code to my phone ('+phone+')</button>'
+    +'<div id="ao-codebox" style="display:none;margin-top:8px"><input id="ao-code" type="text" inputmode="numeric" maxlength="6" placeholder="6-digit code" style="width:100%;background:#1a1a22;border:1.5px solid rgba(255,255,255,.1);border-radius:10px;padding:12px;font-size:18px;text-align:center;color:#fff;font-family:inherit;outline:none;margin-bottom:8px"><button id="ao-check" class="btn bo">Check the code</button></div>'
+    +'<button id="ao-on" class="btn bg" disabled style="margin-top:10px;opacity:.5">Turn ON</button>'
+    +'<button id="ao-off" class="btn bo" style="margin-top:8px">Turn OFF</button>');
+  g('ao-send').onclick=function(){say('Sending...','rgba(255,255,255,.6)');callFn('sendOtp',{phone:phone},function(r){if(r&&r.ok){say('Code sent. Type it below.','#10b981');g('ao-codebox').style.display='block';}else say((r&&r.error)||'The SMS service did not answer. It is not set up yet, or not deployed.');});};
+  g('ao-check').onclick=function(){callFn('verifyOtp',{phone:phone,code:g('ao-code').value},function(r){if(r&&r.ok){tested=true;say('The SMS service works.','#10b981');var b=g('ao-on');b.disabled=false;b.style.opacity='1';}else say((r&&r.error)||'Wrong code.');});};
+  g('ao-on').onclick=function(){if(tested)save(true);};
+  g('ao-off').onclick=function(){save(false);};
+}
 function showProfile(){
   setTitle('ME','#10b981');setNav('customer','profile');
   var photoHtml=USER.profile_photo?'<img src="'+USER.profile_photo+'" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid #10b981">':'<div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#10b981,#059669);display:flex;align-items:center;justify-content:center;font-size:32px">&#x1F464;</div>';
@@ -3969,7 +4179,7 @@ function renderRBody0(){
   else if(RJOBS.length){
     h+='<div style="font-size:10px;font-weight:700;color:#8b5cf6;text-transform:uppercase;margin-bottom:8px;letter-spacing:1.5px">'+RJOBS.length+' Available</div>';
     RJOBS.forEach(function(job){
-      var rg=Math.round((job.delivery_fee||70)*.9);
+      var rg=((job.delivery_fee||70)-Math.round((job.delivery_fee||70)*(window._RIDER_CUT||0)/100));
       h+='<div class="card" style="border:1.5px solid rgba(139,92,246,.3);margin-bottom:10px">'
       
       +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'
@@ -4760,6 +4970,8 @@ function showASet(){
   pg().innerHTML='<div style="padding:14px 18px 100px">'
     +'<div style="font-size:19px;font-weight:800;margin-bottom:14px">Admin Settings</div>'
     +'<button class="btn bg" style="margin-bottom:8px;width:100%" onclick="showPlatformConfig()">&#x2699; Platform Config</button>'
+    +'<button class="btn bg" style="margin-bottom:8px;width:100%;background:#0d9488" onclick="adminPlaces()">&#x1F4CD; Manage places on the map</button>'
+    +'<button class="btn bo" style="margin-bottom:8px;width:100%" onclick="adminOtp()">&#x1F510; Phone verification (OTP)</button>'
     +'<button class="btn bp" style="margin-bottom:8px;width:100%" onclick="showAccessControl()">&#x1F510; Access Control</button>'
     +'<button class="btn ba" style="margin-bottom:8px;width:100%" onclick="showAdminUsers()">&#x1F464; All Users</button>'
     +'<button id="adm-logout" class="btn br" style="width:100%">&#x1F6AA; Logout</button>'
@@ -5084,6 +5296,11 @@ var _exitConfirmed=false;
 window.history.pushState(null,'',window.location.href);
 window.addEventListener('popstate',function(){
   if(_exitConfirmed)return;
+  // 0. The map screen sits on top of everything: back closes it (diagnostics panel first), never the app
+  if(window._pinBack&&window._pinBack()){
+    window.history.pushState({navDepth:NAV_HIST.length},'',' ');
+    return;
+  }
   // 1. Close any open sheet first
   var ov=document.getElementById('ov');
   if(ov&&ov.classList.contains('show')){
@@ -5193,7 +5410,7 @@ function boot(){
 
   
   var _own={app:'TUMANA',owner:'David Kwach',year:2026,project:'chawkpro1',region:'Chemelil,Kenya'};
-  console.log('%cTUMANA v102 | Built by '+_own.owner+' | '+_own.region+' | 2026','color:#10b981;font-weight:bold;font-size:14px');
+  console.log('%cTUMANA v106 | Built by '+_own.owner+' | '+_own.region+' | 2026','color:#10b981;font-weight:bold;font-size:14px');
   try{
     var s=localStorage.getItem('tumana_user')||localStorage.getItem('tu');
     if(s){var p=JSON.parse(s);if(p&&p.role&&p.phone&&['customer','rider','shop','admin'].indexOf(p.role)>=0){if(!p.name)p.name=p.phone;USER=p;}}

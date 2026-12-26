@@ -1,6 +1,6 @@
-// Tumana Service Worker v102
+// Tumana Service Worker v106
 // Goal: the app opens even with no internet, but whenever there IS a connection you always get the NEWEST version.
-var CACHE = 'tumana-v102';
+var CACHE = 'tumana-v106';
 var SHELL = '/Tumana/tumana.html';
 var PRECACHE = [
   SHELL,
